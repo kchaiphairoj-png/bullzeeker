@@ -323,6 +323,21 @@ gtag('js',new Date());gtag('config','G-D593QC1NXE');
         <div class="ctrl"><label>📦 Min today vol (shares) <span class="v" id="minVolSharesV">200K</span></label><input type="range" id="minVolShares" min="0" max="5000" step="100" value="200" /></div>
         <div class="ctrl"><label>🪽 Max float (ล้านหุ้น) <span class="v" id="maxFloatV">off</span></label><input type="range" id="maxFloat" min="0" max="500" step="1" value="0" title="หุ้น float ต่ำ = ปั่นง่าย · spec: ≤20M required, ≤5M priority, ≤1M highest" /></div>
         <div class="ctrl"><label>🔄 Min float rotation (x) <span class="v" id="minFloatRotV">off</span></label><input type="range" id="minFloatRot" min="0" max="50" step="1" value="0" title="Float rotation = daily vol / float · spec: 5x good, 10x strong, 20x+ extreme (demand absorbs float N times)" /></div>
+        <div class="ctrl">
+          <label>📊 MACD signal</label>
+          <select id="macdSignal" title="Multi-Bagger: MACD histogram turning positive or already positive and rising">
+            <option value="off" selected>off (ignore)</option>
+            <option value="turned">Histogram just turned + (vandag flip)</option>
+            <option value="positive">Histogram > 0</option>
+            <option value="rising">Histogram > 0 AND rising</option>
+            <option value="cross">MACD line > signal (bullish side)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>🌀 Max coil % (20d) <span class="v" id="maxCoilV">off</span></label><input type="range" id="maxCoil" min="0" max="40" step="1" value="0" title="Range contraction over last 20 bars as % of mid-price · 8% = tight squeeze, 15% = normal, 25%+ = loose" /></div>
+        <div class="ctrl check" style="grid-column:span 2">
+          <label><input type="checkbox" id="firstPop"/> 🚀 First-Pop from Base (ย่อตัวนาน + บีบตัว + วันแรกพุ่งพร้อม volume)</label>
+          <label style="margin-left:14px"><input type="checkbox" id="deepPull"/> 📉 ต้องลงจาก 52w high ≥25% (early-stage, multi-bagger context)</label>
+        </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--bg3);border-radius:8px;font-size:11px">
         <span style="color:var(--muted);font-weight:700">⚡ Preset:</span>
@@ -331,6 +346,7 @@ gtag('js',new Date());gtag('config','G-D593QC1NXE');
         <button class="btn-chip" onclick="applyScanPreset('strict')" title="เข้มงวด — เฉพาะ pump จริง">🔴 Strict</button>
         <button class="btn-chip" onclick="applyScanPreset('mega')" title="Mega pump: vol 5×+ · float ≤5M">🚀 Mega Pump</button>
         <button class="btn-chip" onclick="applyScanPreset('imbalance')" style="background:linear-gradient(135deg,#ef4444,#f59e0b);color:#fff;border:0" title="Demand-Supply Imbalance (low-float squeeze spec): $2-$10 · chg +10% · RVOL 5× · gap +2% · float ≤5M · rotation ≥5×">🎯 Imbalance</button>
+        <button class="btn-chip" onclick="applyScanPreset('multibagger')" style="background:linear-gradient(135deg,#a855f7,#ef4444);color:#fff;border:0" title="Multi-Bagger Coiling: $2-$20 · float ≤20M · RVOL 2× · RS +10 · coiling ≤12% · MACD hist turning + · First-Pop + deep pullback (early-stage multi-bagger candidates)">🌋 Multi-Bagger</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="btn-primary" id="scanMarketBtn" onclick="runMarketScan()">🌊 Scan Market Live</button>
@@ -375,6 +391,8 @@ gtag('js',new Date());gtag('config','G-D593QC1NXE');
             <th data-sort="consecGreen" data-mode="scan" class="col-mobile-hide">🟢 Streak</th>
             <th data-sort="distFromSma20Pct" data-mode="scan" class="col-mobile-hide">vs SMA20</th>
             <th data-sort="rsVsSpy60d" data-mode="scan" class="col-mobile-hide">RS vs SPY</th>
+            <th data-sort="coilPct" data-mode="scan" class="col-mobile-hide" title="Range contraction over last 20 bars (lower = tighter squeeze)">🌀 Coil</th>
+            <th data-sort="macdHist" data-mode="scan" class="col-mobile-hide" title="MACD histogram — 🟢 flip = cross up this bar">📊 MACD</th>
             <th data-sort="return5d" data-mode="scan" class="col-mobile-hide">5d</th>
             <th data-sort="distFrom52wHigh" data-mode="scan" class="col-mobile-hide">52w H %</th>
             <th class="col-mobile-hide">Catalyst?</th>
@@ -477,6 +495,34 @@ function _sma(arr, p){
   return s / p;
 }
 
+/* EMA as series — value at each index, null before enough bars */
+function _emaSeries(arr, p){
+  const out = new Array(arr.length).fill(null);
+  if(arr.length < p) return out;
+  const k = 2/(p+1);
+  let s = 0;
+  for(let i=0;i<p;i++) s += arr[i];
+  out[p-1] = s/p;
+  for(let i=p;i<arr.length;i++) out[i] = arr[i]*k + out[i-1]*(1-k);
+  return out;
+}
+
+/* MACD(12, 26, 9) as series */
+function _macd(closes, fast=12, slow=26, sig=9){
+  const emaF = _emaSeries(closes, fast);
+  const emaS = _emaSeries(closes, slow);
+  const macd = closes.map((_, i) => (emaF[i] != null && emaS[i] != null) ? emaF[i] - emaS[i] : null);
+  const firstIdx = macd.findIndex(v => v != null);
+  const signal = new Array(closes.length).fill(null);
+  if(firstIdx !== -1){
+    const compact = macd.slice(firstIdx);
+    const sigArr = _emaSeries(compact, sig);
+    sigArr.forEach((v, i) => { signal[firstIdx + i] = v; });
+  }
+  const histogram = macd.map((m, i) => (m != null && signal[i] != null) ? m - signal[i] : null);
+  return { macd, signal, histogram };
+}
+
 async function fetchTickerData(ticker, useCache=true){
   const now = Date.now();
   const key = 'q_' + ticker;
@@ -561,6 +607,65 @@ async function fetchTickerData(ticker, useCache=true){
     const return20d = nC >= 21 ? (price / closes[nC-21] - 1) * 100 : null;
     const return60d = nC >= 61 ? (price / closes[nC-61] - 1) * 100 : null;
 
+    // === MACD (12, 26, 9) — bullish-turn signals ===
+    let macdHist = null, macdHistPrev = null, macdLine = null, macdSignal = null;
+    let macdHistTurnedPositive = false;    // hist crossed above 0 on this bar
+    let macdHistRising = false;             // hist > prev hist AND hist >= 0 (momentum building)
+    let macdLineAboveSignal = false;
+    if(closes.length >= 35){
+      const m = _macd(closes, 12, 26, 9);
+      const last = closes.length - 1;
+      macdHist = m.histogram[last];
+      macdHistPrev = m.histogram[last-1];
+      macdLine = m.macd[last];
+      macdSignal = m.signal[last];
+      if(macdHist != null && macdHistPrev != null){
+        macdHistTurnedPositive = macdHist > 0 && macdHistPrev <= 0;
+        macdHistRising = macdHist > macdHistPrev && macdHist >= 0;
+      }
+      macdLineAboveSignal = macdLine != null && macdSignal != null && macdLine > macdSignal;
+    }
+
+    // === COILING — range contraction over last 20 bars ===
+    // coilPct = (max(high) - min(low)) / mid(close) over last 20 bars, as %
+    // low coilPct = tight squeeze (BMRN/WTRG-style compression)
+    let coilPct = null, coilRatio = null;
+    if(closes.length >= 20){
+      const last20H = highs.slice(-20), last20L = lows.slice(-20);
+      const h20 = Math.max(...last20H), l20 = Math.min(...last20L);
+      const mid = (h20 + l20) / 2;
+      coilPct = mid > 0 ? (h20 - l20) / mid * 100 : null;
+      // coilRatio: last 20d range vs prior 40d range — ratio < 0.7 = clearly contracting
+      if(closes.length >= 60){
+        const prior40H = highs.slice(-60, -20), prior40L = lows.slice(-60, -20);
+        const h40 = Math.max(...prior40H), l40 = Math.min(...prior40L);
+        const prior40Range = h40 - l40;
+        coilRatio = prior40Range > 0 ? (h20 - l20) / prior40Range : null;
+      }
+    }
+
+    // === FIRST POP FROM BASE ===
+    // Prior 10-20 bars were in tight range (coilPct ≤ 12%) AND today closed above that range
+    // AND today's volume > 1.5× avg20
+    let isFirstPop = false, basePrevHigh = null;
+    if(closes.length >= 21){
+      const base = closes.slice(-21, -1);  // prior 20 bars excluding today
+      const baseHighs = highs.slice(-21, -1);
+      const baseLows = lows.slice(-21, -1);
+      const bHi = Math.max(...baseHighs), bLo = Math.min(...baseLows);
+      const bMid = (bHi + bLo) / 2;
+      const basePctRange = bMid > 0 ? (bHi - bLo) / bMid * 100 : 100;
+      basePrevHigh = Math.max(...base);  // prior max CLOSE (tighter than high)
+      const tightBase = basePctRange <= 14;
+      const closedAboveBase = price > basePrevHigh * 1.005;
+      const volConfirm = volSurge != null && volSurge >= 1.5;
+      isFirstPop = tightBase && closedAboveBase && volConfirm;
+    }
+
+    // === DOWNTREND-THEN-FLAT (long pullback context) ===
+    // Verify price is well off 52w high (≥25% below) — reduces chance we catch extended moves
+    const deepPullback = distFrom52wHigh != null && distFrom52wHigh <= -25;
+
     const data = {
       ticker, price, prevClose, chgPct, todayOpen,
       dayHigh: meta.regularMarketDayHigh, dayLow: meta.regularMarketDayLow,
@@ -575,6 +680,11 @@ async function fetchTickerData(ticker, useCache=true){
       consecGreen,
       recent5dHigh, distFromRecent5dHigh,
       return5d, return20d, return60d,
+      // Multi-Bagger coiling additions
+      macdHist, macdHistPrev, macdLine, macdSignal,
+      macdHistTurnedPositive, macdHistRising, macdLineAboveSignal,
+      coilPct, coilRatio,
+      isFirstPop, basePrevHigh, deepPullback,
       marketState: meta.marketState, currency: meta.currency,
       fetchedAt: now,
     };
@@ -795,6 +905,10 @@ function getScanSettings(){
     minVolShares: +$('#minVolShares').value * 1000,   // slider shown in K shares
     maxFloat: +$('#maxFloat').value * 1e6,    // slider shown in M shares (0 = off)
     minFloatRot: +$('#minFloatRot').value,    // float rotation (volume / float), 0 = off
+    macdSignal: $('#macdSignal')?.value || 'off',
+    maxCoil: +($('#maxCoil')?.value || 0),    // max coil % (0 = off)
+    firstPop: $('#firstPop')?.checked || false,
+    deepPull: $('#deepPull')?.checked || false,
   };
 }
 
@@ -950,6 +1064,17 @@ function applyScanFilters(results, opts = {}){
     if(!opts.skipFloat && s.minFloatRot > 0){
       if(r.floatRotation == null || r.floatRotation < s.minFloatRot) return false;
     }
+    // MACD signal
+    if(s.macdSignal === 'turned'   && !r.macdHistTurnedPositive) return false;
+    if(s.macdSignal === 'positive' && !(r.macdHist != null && r.macdHist > 0)) return false;
+    if(s.macdSignal === 'rising'   && !r.macdHistRising) return false;
+    if(s.macdSignal === 'cross'    && !r.macdLineAboveSignal) return false;
+    // Coiling — max coil % over last 20 bars
+    if(s.maxCoil > 0 && (r.coilPct == null || r.coilPct > s.maxCoil)) return false;
+    // First-Pop from base
+    if(s.firstPop && !r.isFirstPop) return false;
+    // Deep pullback (≥25% from 52w high)
+    if(s.deepPull && !r.deepPullback) return false;
     return true;
   });
 }
@@ -992,7 +1117,7 @@ function renderScan(){
     const hint = total > 0
       ? `<div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6">Scan ได้ <b style="color:var(--text)">${total}</b> หุ้น แต่ไม่มีตัวไหนผ่านทุก filter<br/>👉 ลองกด <b style="color:var(--pink)">🟢 Easy</b> preset ข้างบน หรือลด Min Volume Surge / Min % Change</div>`
       : '<div style="margin-top:8px;font-size:12px;color:var(--muted)">กดปุ่ม <b>🌊 Scan Market Live</b> เพื่อเริ่มสแกน</div>';
-    $('#scanBody').innerHTML = `<tr><td colspan="14"><div class="empty"><div class="icon">🌊</div>No tickers match the filters${hint}</div></td></tr>`;
+    $('#scanBody').innerHTML = `<tr><td colspan="16"><div class="empty"><div class="icon">🌊</div>No tickers match the filters${hint}</div></td></tr>`;
     return;
   }
 
@@ -1053,11 +1178,13 @@ function renderScan(){
       <td class="col-mobile-hide">${streak}</td>
       <td class="col-mobile-hide">${vsSma20}</td>
       <td class="col-mobile-hide">${rsCell}</td>
+      <td class="col-mobile-hide">${r.coilPct != null ? (r.coilPct <= 8 ? `<span style="color:#ef4444;font-weight:800">${r.coilPct.toFixed(0)}%🌀</span>` : r.coilPct <= 15 ? `<span style="color:#fbbf24;font-weight:700">${r.coilPct.toFixed(0)}%</span>` : r.coilPct.toFixed(0)+'%') : '—'}</td>
+      <td class="col-mobile-hide">${r.macdHistTurnedPositive ? '<span style="color:#22c55e;font-weight:800">🟢 FLIP</span>' : r.macdHistRising ? '<span style="color:#22c55e">↑</span>' : r.macdHist != null && r.macdHist > 0 ? '<span style="color:#22c55e;opacity:.6">+</span>' : r.macdHist != null && r.macdHist < 0 ? '<span style="color:#ef4444;opacity:.6">−</span>' : '—'}</td>
       <td class="col-mobile-hide ${r.return5d>=0?'pos':'neg'}">${fmtPct(r.return5d)}</td>
       <td class="col-mobile-hide ${r.distFrom52wHigh>=-10?'pos':'neg'}">${fmtPct(r.distFrom52wHigh)}</td>
       <td class="col-mobile-hide">${catBadge}</td>
     </tr>`;
-  }).join('') + (filtered.length > 200 ? `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:12px">Showing top 200 of ${filtered.length} — tighten filters to see more</td></tr>` : '');
+  }).join('') + (filtered.length > 200 ? `<tr><td colspan="16" style="text-align:center;color:var(--muted);padding:12px">Showing top 200 of ${filtered.length} — tighten filters to see more</td></tr>` : '');
 }
 
 function openDrawerScan(ticker){
@@ -1108,12 +1235,28 @@ function openDrawerScan(ticker){
     ${metric('Distance from 52w High', fmtPct(r.distFrom52wHigh))}
     ${metric('Position in 52w Range', (r.rangePct52w?.toFixed(0)+'%') || '—', '0% = low, 100% = high')}
     ${catSec}
-    <h4 style="font-size:13px;color:var(--cyan);margin:14px 0 8px">🔗 Research</h4>
+    <h4 style="font-size:13px;color:var(--gold);margin:14px 0 8px">📊 Multi-Bagger Signals</h4>
+    ${metric('MACD Histogram', r.macdHist != null ? r.macdHist.toFixed(4) : '—', r.macdHistTurnedPositive ? '🟢 เพิ่งกลับตัวเป็นบวก (bullish flip!)' : r.macdHistRising ? '📈 เป็นบวก + rising' : r.macdLineAboveSignal ? '📈 MACD line > signal' : '')}
+    ${metric('Coil % (20d range)', r.coilPct != null ? r.coilPct.toFixed(1)+'%' : '—', '≤8% = tight squeeze · ≤15% = normal · >25% = loose')}
+    ${metric('Coil Ratio (20d / prior 40d)', r.coilRatio != null ? r.coilRatio.toFixed(2) : '—', '<0.7 = clear contraction')}
+    ${metric('First-Pop from Base?', r.isFirstPop ? '🚀 YES — tight base broken on volume' : '—', r.basePrevHigh ? `prior base high $${r.basePrevHigh.toFixed(2)}` : '')}
+    ${metric('Deep Pullback (≥25% off 52w H)?', r.deepPullback ? '✓ YES — early-stage reversal context' : '—')}
+
+    <h4 style="font-size:13px;color:var(--cyan);margin:14px 0 8px">🔗 Research · Charts</h4>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <a href="https://www.tradingview.com/chart/?symbol=${ticker}" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--pink);color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">📊 TradingView</a>
       <a href="https://finance.yahoo.com/quote/${ticker}" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">📈 Yahoo</a>
-      <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=${ticker}&type=10-&dateb=&owner=include&count=40" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">🏛️ EDGAR</a>
       <a href="https://finviz.com/quote.ashx?t=${ticker}" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">📊 Finviz</a>
+      <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=${ticker}&type=10-&dateb=&owner=include&count=40" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">🏛️ EDGAR</a>
+    </div>
+    <h4 style="font-size:13px;color:var(--cyan);margin:14px 0 8px">💬 News · Social — หา catalyst real-time</h4>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <a href="https://stocktwits.com/symbol/${ticker}" target="_blank" rel="noopener" style="padding:6px 12px;background:#10b981;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700" title="Community sentiment + live chatter">💬 StockTwits</a>
+      <a href="https://twitter.com/search?q=%24${ticker}&f=live" target="_blank" rel="noopener" style="padding:6px 12px;background:#1d9bf0;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700" title="Live X/Twitter cashtag search">🐦 X ($${ticker})</a>
+      <a href="https://news.google.com/search?q=${ticker}+stock&hl=en-US&gl=US&ceid=US:en" target="_blank" rel="noopener" style="padding:6px 12px;background:#4285f4;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700" title="Google News aggregated">📰 Google News</a>
+      <a href="https://www.benzinga.com/quote/${ticker}" target="_blank" rel="noopener" style="padding:6px 12px;background:#ff6b00;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700" title="Benzinga news + squawk">⚡ Benzinga</a>
+      <a href="https://www.reddit.com/search/?q=%24${ticker}&sort=new" target="_blank" rel="noopener" style="padding:6px 12px;background:#ff4500;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700" title="Reddit search — WSB, pennystocks, Shortsqueeze subs">🦧 Reddit</a>
+      <a href="https://www.marketwatch.com/investing/stock/${ticker.toLowerCase()}" target="_blank" rel="noopener" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">📈 MarketWatch</a>
     </div>`;
   $('#drawerBg').classList.add('show'); $('#drawer').classList.add('show');
 }
@@ -1132,15 +1275,26 @@ const SCAN_PRESETS = {
     minPrice: 2,   maxPrice: 10, minDvol: 500, minSurge: 5,     minChg: 15,  minVolShares: 500, maxDrop: 15, minV50: 2,   minGap: 5,  minGreen: 0,  minRs: 10,  maFilter: 'sma20_50',  maxFloat: 5,  minFloatRot: 5 },
   imbalance: { // 🎯 Demand-Supply Imbalance spec: low-float squeeze candidates
     minPrice: 2,   maxPrice: 10, minDvol: 300, minSurge: 5,     minChg: 10,  minVolShares: 300, maxDrop: 20, minV50: 3,   minGap: 2,  minGreen: 0,  minRs: 0,   maFilter: 'off',       maxFloat: 5,  minFloatRot: 5 },
+  multibagger: { // 🌋 Multi-Bagger Coiling: early-stage reversal from long pullback + MACD bullish turn + squeeze
+    minPrice: 2,   maxPrice: 20, minDvol: 200, minSurge: 2,     minChg: 1,   minVolShares: 150, maxDrop: 30, minV50: 1.5, minGap: 0,  minGreen: 0,  minRs: 10,  maFilter: 'off',       maxFloat: 20, minFloatRot: 0,
+    macdSignal: 'turned', maxCoil: 12, firstPop: true, deepPull: true },
 };
 function applyScanPreset(name){
   const p = SCAN_PRESETS[name];
   if(!p) return;
+  // Reset the optional Multi-Bagger controls when switching to a preset that doesn't set them
+  const optionalDefaults = {macdSignal:'off', maxCoil:0, firstPop:false, deepPull:false};
+  Object.entries(optionalDefaults).forEach(([k,v]) => { if(!(k in p)) p[k] = v; });
   Object.entries(p).forEach(([k,v]) => {
     const el = document.getElementById(k);
     if(!el) return;
-    el.value = v;
-    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', {bubbles:true}));
+    if(el.type === 'checkbox'){
+      el.checked = !!v;
+      el.dispatchEvent(new Event('change', {bubbles:true}));
+    } else {
+      el.value = v;
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', {bubbles:true}));
+    }
   });
   const hint = {
     easy: ' — ดูหุ้นเยอะที่สุด',
@@ -1154,6 +1308,19 @@ function applyScanPreset(name){
 }
 
 /* ---------- AUTO-REFRESH ---------- */
+// US market hours: 9:30-16:00 ET = 14:30-21:00 UTC (standard) or 13:30-20:00 UTC (daylight)
+// We use a generous window 13:00-21:30 UTC to cover both DST + pre-market buffer
+function isUsMarketOpen(){
+  const now = new Date();
+  // Weekend check
+  const utcDay = now.getUTCDay();   // 0=Sun, 6=Sat
+  if(utcDay === 0 || utcDay === 6) return false;
+  const utcH = now.getUTCHours();
+  const utcM = now.getUTCMinutes();
+  const utcMinutes = utcH*60 + utcM;
+  return utcMinutes >= (13*60) && utcMinutes <= (21*60+30);  // 13:00-21:30 UTC
+}
+
 function toggleAuto(){
   const btn = $('#autoBtn');
   if(stateScan.autoOn){
@@ -1164,11 +1331,19 @@ function toggleAuto(){
   } else {
     const mins = +$('#autoInterval').value;
     stateScan.timer = setInterval(() => {
-      if(!document.hidden) runMarketScan();   // only refresh when tab visible
+      // Skip when tab hidden (saves quota + battery)
+      if(document.hidden) return;
+      // Skip outside US market hours (prevents wasteful scans at night ICT)
+      if(!isUsMarketOpen()){
+        console.log('[auto-scan] skipped — US market closed');
+        return;
+      }
+      runMarketScan();
     }, mins * 60 * 1000);
     stateScan.autoOn = true;
+    const openNow = isUsMarketOpen();
     btn.textContent = `⏱️ Auto: ON (${mins}m)`; btn.classList.add('on');
-    toast(`▶️ Auto-refresh every ${mins}m`, 'ok');
+    toast(`▶️ Auto-refresh every ${mins}m${openNow ? '' : ' · ⏳ waiting for market open (21:30 ICT)'}`, 'ok');
   }
 }
 
@@ -1274,8 +1449,9 @@ $('#minScore').addEventListener('change', () => { if(stateCurated.results.length
   });
 });
 // Scan sliders (Priority 1+2)
-['minV50','minV200','minGap','minGreen','minRs','maxDrop','minVolShares','maxFloat','minFloatRot'].forEach(id => {
+['minV50','minV200','minGap','minGreen','minRs','maxDrop','minVolShares','maxFloat','minFloatRot','maxCoil'].forEach(id => {
   const el = $('#'+id);
+  if(!el) return;
   el.addEventListener('input', () => {
     const map = {
       minV50:['minV50V', v => +v <= 1 ? 'off' : v+'×'],
@@ -1287,6 +1463,7 @@ $('#minScore').addEventListener('change', () => { if(stateCurated.results.length
       minVolShares:['minVolSharesV', v => +v <= 0 ? 'off' : v+'K'],
       maxFloat:['maxFloatV', v => +v <= 0 ? 'off' : '≤'+v+'M'],
       minFloatRot:['minFloatRotV', v => +v <= 0 ? 'off' : '≥'+v+'×'],
+      maxCoil:['maxCoilV', v => +v <= 0 ? 'off' : '≤'+v+'%'],
     };
     const [t, f] = map[id]; $('#'+t).textContent = f(el.value);
     if(stateScan.results.length) renderScan();
@@ -1294,6 +1471,10 @@ $('#minScore').addEventListener('change', () => { if(stateCurated.results.length
 });
 $('#maFilter').addEventListener('change', () => { if(stateScan.results.length) renderScan(); });
 $('#scanSector').addEventListener('change', () => { if(stateScan.results.length) renderScan(); });
+['macdSignal','firstPop','deepPull'].forEach(id => {
+  const el = $('#'+id);
+  if(el) el.addEventListener('change', () => { if(stateScan.results.length) renderScan(); });
+});
 
 // Sort columns
 $$('thead th[data-sort]').forEach(th => {
