@@ -1117,7 +1117,7 @@ function analyzeDaily(symbol, data, cfg){
     // Pivot fields — use priorMaxClose as the pivot (breakout reference)
     pivot: priorMaxClose, baseHigh: priorMaxClose, baseLow: Math.min(...priorCloses40), baseRange: null,
     distance: breakPct,
-    yearsInBase: null, baseStart: null, baseEnd: null,
+    yearsInBase: 0, baseStart: null, baseEnd: null,   // 0 = N/A sentinel for Trendline-Daily
     ath: Math.max(...closes), athIdx: closes.indexOf(Math.max(...closes)),
     drawdownFromATH: (price / Math.max(...closes) - 1) * 100,
     upsideToATH: (Math.max(...closes) / price - 1) * 100,
@@ -1260,7 +1260,7 @@ function analyzeMacdCross(symbol, data, cfg, tf){
     score, tier,
     pivot: e50, baseHigh: Math.max(...closes.slice(-30)), baseLow: Math.min(...closes.slice(-30)), baseRange: null,
     distance: 0,
-    yearsInBase: null, baseStart: null, baseEnd: null,
+    yearsInBase: 0, baseStart: null, baseEnd: null,   // 0 = N/A sentinel for MACD-Cross modes
     ath: Math.max(...closes), athIdx: closes.indexOf(Math.max(...closes)),
     drawdownFromATH: (price / Math.max(...closes) - 1) * 100,
     upsideToATH: (Math.max(...closes) / price - 1) * 100,
@@ -2242,9 +2242,9 @@ function renderResults(){
       <td>${fmt$(r.price)}</td>
       <td>${fmt$(r.pivot)}</td>
       <td class="${distCls}">${fmtPct(r.distance)}</td>
-      <td><b>${r.yearsInBase.toFixed(1)} ปี</b></td>
+      <td><b>${r.yearsInBase != null ? r.yearsInBase.toFixed(1)+' ปี' : '—'}</b></td>
       <td class="neg">${fmtPct(r.drawdownFromATH)}</td>
-      <td class="pos"><b>+${r.upsideToATH.toFixed(0)}%</b></td>
+      <td class="pos"><b>${r.upsideToATH != null ? '+'+r.upsideToATH.toFixed(0)+'%' : '—'}</b></td>
       <td>${r.volSurge>0?r.volSurge.toFixed(2)+'×':'—'}</td>
       <td class="${r.ma30Dist>=0?'pos':'neg'}">${fmtPct(r.ma30Dist)}</td>
     </tr>`;
