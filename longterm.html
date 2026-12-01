@@ -812,11 +812,20 @@ const PROXIES = [
   url => 'https://corsproxy.io/?' + encodeURIComponent(url),
   url => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
 ];
+// Fetch with hard timeout — prevents one hung ticker from blocking the whole scan.
+// Yahoo chart calls normally return in <2s; 12s is a generous ceiling before giving up.
+async function _fetchWithTimeout(url, ms = 12000){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, {cache:'no-store', signal: ctrl.signal}); }
+  finally { clearTimeout(timer); }
+}
+
 async function tryProxies(url){
   let lastErr;
   for(let i = 0; i < PROXIES.length; i++){
     try{
-      const r = await fetch(PROXIES[i](url),{cache:'no-store'});
+      const r = await _fetchWithTimeout(PROXIES[i](url));
       const txt = await r.text();
       // For our own Cloudflare proxy (index 0): accept any response with valid-looking JSON body.
       // Yahoo returns 404 for delisted symbols but with a valid JSON body
@@ -985,7 +994,7 @@ async function fetchDaily(symbol, useCache=true){
   let lastErr;
   for(let i = 0; i < PROXIES.length; i++){
     try{
-      const r = await fetch(PROXIES[i](url), {cache:'no-store'});
+      const r = await _fetchWithTimeout(PROXIES[i](url));
       if(i !== 0 && !r.ok) throw new Error('HTTP '+r.status);
       const txt = await r.text();
       if(!txt || txt.length < 10) throw new Error('empty');
@@ -1155,7 +1164,7 @@ async function fetchMonthly(symbol, useCache=true){
   let lastErr;
   for(let i = 0; i < PROXIES.length; i++){
     try{
-      const r = await fetch(PROXIES[i](url), {cache:'no-store'});
+      const r = await _fetchWithTimeout(PROXIES[i](url));
       if(i !== 0 && !r.ok) throw new Error('HTTP '+r.status);
       const txt = await r.text();
       if(!txt || txt.length < 10) throw new Error('empty');
@@ -1284,7 +1293,7 @@ async function fetchWeekly(symbol, useCache=true){
   let lastErr;
   for(let i = 0; i < PROXIES.length; i++){
     try{
-      const r = await fetch(PROXIES[i](url), {cache:'no-store'});
+      const r = await _fetchWithTimeout(PROXIES[i](url));
       // For our Cloudflare proxy (index 0): parse body even on non-2xx — Yahoo returns 404 for delisted
       // symbols with a valid JSON error body; let us detect "no data" and skip gracefully.
       if(i !== 0 && !r.ok) throw new Error('HTTP '+r.status);
