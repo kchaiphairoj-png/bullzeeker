@@ -354,6 +354,7 @@
       <label class="check on"><input type="checkbox" id="cTrend" checked> ต้องอยู่เหนือ MA30W (Stan Weinstein)</label>
       <label class="check on"><input type="checkbox" id="cVol" checked> Volume Confirmation</label>
       <label class="check on"><input type="checkbox" id="cMA" checked> MA30W Rising (trend เปลี่ยน)</label>
+      <label class="check on" title="For MACD modes: reject stocks that are already extended — price > 20% above EMA10 OR current bar changed > 25% (like TPC's +72% monthly bar)"><input type="checkbox" id="cEarly" checked> 🎯 Early-Stage only (ไม่เอาที่พุ่งไปมากแล้ว)</label>
       <label class="check"><input type="checkbox" id="cCache" checked> ใช้ Cache (TTL 1 สัปดาห์)</label>
     </div>
     <div class="scan-row">
@@ -1227,7 +1228,20 @@ function analyzeMacdCross(symbol, data, cfg, tf){
   // Quality filter 3: MACD line is rising (momentum building)
   if(macd[n-1] == null || macd[n-2] == null || macd[n-1] <= macd[n-2]) return null;
 
-  // Scoring — reward fresh crosses near zero, strong histogram flip, strong MACD slope
+  // EMA for display + extension measurement
+  const ema10 = ema(closes, 10), ema20 = ema(closes, 20);
+  const e10 = ema10[n-1], e20 = ema20[n-1];
+
+  // === EARLY-STAGE GATE ===
+  // Reject stocks that have ALREADY exploded (TPC-style +72% monthly bar with price
+  // 43% above EMA10). We want the fresh MACD cross BEFORE that bar happens.
+  const priceVsEma10Pct = e10 ? (price/e10 - 1) * 100 : 0;
+  const priceVsEma20Pct = e20 ? (price/e20 - 1) * 100 : 0;
+  const isExtended = priceVsEma10Pct > 20 || changePct > 25 || priceVsEma20Pct > 35;
+  if(cfg.earlyStageOnly !== false && isExtended) return null;
+
+  // Scoring — reward fresh crosses near zero, strong histogram flip, strong MACD slope.
+  // Also REWARD low extension (price close to EMA10/20 = early stage).
   const macdNow = macd[n-1], macdPrev = macd[n-2];
   const macdSlope = macdNow - macdPrev;
   const histFlip = hNow - hPrev;  // size of the positive flip
@@ -1239,15 +1253,16 @@ function analyzeMacdCross(symbol, data, cfg, tf){
   else score += 5;
   if(macdSlope >= Math.abs(macdPrev) * 0.2) score += 10;
   else score += 5;
-  if(changePct >= 3) score += 10;
-  else if(changePct >= 1) score += 6;
+  // Modest change% is BETTER than explosive — we want fresh, not peaked
+  if(changePct >= 0 && changePct <= 5) score += 10;
+  else if(changePct > 5 && changePct <= 12) score += 6;
+  else if(changePct > 12) score -= 5;   // penalize already-pumped bars
+  // Low extension = early stage = bonus
+  if(priceVsEma10Pct <= 8) score += 8;        // very close to EMA10
+  else if(priceVsEma10Pct <= 15) score += 4;  // still near
   score += freshBonus;
-  score = Math.min(100, Math.round(score));
+  score = Math.max(0, Math.min(100, Math.round(score)));
   const tier = score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 50 ? 'C' : 'D';
-
-  // EMA for display compat
-  const ema10 = ema(closes, 10), ema20 = ema(closes, 20);
-  const e10 = ema10[n-1], e20 = ema20[n-1];
 
   const tfLabel = tf === 'd' ? 'Daily' : tf === 'w' ? 'Weekly' : 'Monthly';
   const statusCode = `MACD_CROSS_${tf.toUpperCase()}`;
@@ -1256,7 +1271,7 @@ function analyzeMacdCross(symbol, data, cfg, tf){
     symbol, name: (typeof NAMES !== 'undefined' ? NAMES[symbol] : null) || symbol,
     price, changePct,
     status: statusCode,
-    statusLabel: `📊 MACD Cross-Up (${tfLabel}) · hist +${hNow.toFixed(4)} · MACD slope +${macdSlope.toFixed(4)} · +${changePct.toFixed(1)}%`,
+    statusLabel: `📊 MACD Cross-Up (${tfLabel}) · hist +${hNow.toFixed(4)} · slope +${macdSlope.toFixed(4)} · ${changePct>=0?'+':''}${changePct.toFixed(1)}% · price ${priceVsEma10Pct>=0?'+':''}${priceVsEma10Pct.toFixed(1)}% vs EMA10`,
     score, tier,
     pivot: e50, baseHigh: Math.max(...closes.slice(-30)), baseLow: Math.min(...closes.slice(-30)), baseRange: null,
     distance: 0,
@@ -1924,6 +1939,7 @@ function getCfg(){
     useVol: $('#cVol').checked,
     useMA: $('#cMA').checked,
     useCache: $('#cCache').checked,
+    earlyStageOnly: $('#cEarly')?.checked ?? true,
   };
 }
 
