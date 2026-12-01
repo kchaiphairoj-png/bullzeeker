@@ -1031,6 +1031,99 @@ async function runMarketScan(){
   }
 }
 
+/* Count how many stocks each filter rejected (one filter at a time, holding
+   all others constant). Returns [[filterName, rejectCount], ...] sorted desc.
+   Used by the empty/low-result diagnostic to tell the user exactly what to loosen. */
+function diagnoseFilters(results){
+  const s = getScanSettings();
+  const counts = {};
+  const check = (name, fn) => {
+    const rej = results.filter(r => !fn(r, s)).length;
+    if(rej > 0) counts[name] = rej;
+  };
+  check('Min Price',      (r,s) => r.price != null && r.price >= s.minPrice);
+  check('Max Price',      (r,s) => r.price != null && r.price <= s.maxPrice);
+  check('Min $-Vol (20d)', (r,s) => r.avgDollarVol >= s.minDvol);  // minDvol already in raw USD (×1000 done in getScanSettings)
+  check('Min Vol Surge',  (r,s) => !(s.minSurge > 1) || (r.volSurge != null && r.volSurge >= s.minSurge));
+  check('Min % Change',   (r,s) => r.chgPct != null && r.chgPct >= s.minChg);
+  check('Min 5d Return',  (r,s) => r.return5d == null || r.return5d >= s.min5d);
+  check('Near 52w High',  (r,s) => !(s.near52 > 0) || (r.distFrom52wHigh != null && r.distFrom52wHigh >= -s.near52));
+  check('Vol/50d',        (r,s) => !(s.minV50 > 1) || (r.volSurge50 != null && r.volSurge50 >= s.minV50));
+  check('Vol/200d',       (r,s) => !(s.minV200 > 1) || (r.volSurge200 != null && r.volSurge200 >= s.minV200));
+  check('Min Gap %',      (r,s) => !(s.minGap > 0) || (r.gapPct != null && r.gapPct >= s.minGap));
+  check('MA Filter',      (r,s) => {
+    if(s.maFilter === 'sma20') return r.aboveSma20;
+    if(s.maFilter === 'sma50') return r.aboveSma50;
+    if(s.maFilter === 'sma20_50') return r.aboveSma20 && r.aboveSma50;
+    if(s.maFilter === 'sma20_50_200') return r.aboveSma20 && r.aboveSma50 && r.aboveSma200;
+    return true;
+  });
+  check('Consec Green',   (r,s) => !(s.minGreen > 0) || (r.consecGreen != null && r.consecGreen >= s.minGreen));
+  check('RS vs SPY',      (r,s) => !(s.minRs > -30) || (r.rsVsSpy60d != null && r.rsVsSpy60d >= s.minRs));
+  check('Max 5d Drop',    (r,s) => !(r.distFromRecent5dHigh != null && r.distFromRecent5dHigh < -s.maxDrop));
+  check('Min Vol Shares', (r,s) => !(s.minVolShares > 0) || (r.volume != null && r.volume >= s.minVolShares));
+  check('Max Float',      (r,s) => !(s.maxFloat > 0) || (r.floatShares != null && r.floatShares <= s.maxFloat));
+  check('Min Float Rot',  (r,s) => !(s.minFloatRot > 0) || (r.floatRotation != null && r.floatRotation >= s.minFloatRot));
+  check('MACD Signal',    (r,s) => {
+    if(s.macdSignal === 'turned')   return r.macdHistTurnedPositive;
+    if(s.macdSignal === 'positive') return r.macdHist != null && r.macdHist > 0;
+    if(s.macdSignal === 'rising')   return r.macdHistRising;
+    if(s.macdSignal === 'cross')    return r.macdLineAboveSignal;
+    return true;
+  });
+  check('Max Coil %',     (r,s) => !(s.maxCoil > 0) || (r.coilPct != null && r.coilPct <= s.maxCoil));
+  check('First-Pop',      (r,s) => !s.firstPop || r.isFirstPop);
+  check('Deep Pullback',  (r,s) => !s.deepPull || r.deepPullback);
+  return Object.entries(counts).sort((a,b) => b[1] - a[1]);
+}
+
+/* Progressively relax filters (biggest blockers first) until we have >= target results.
+   Non-destructive: each step widens ONE filter by a sensible amount. Shows a toast
+   summary of what changed. */
+async function autoRelaxUntilN(target = 10){
+  const MAX_STEPS = 12;
+  const changes = [];
+  for(let step = 0; step < MAX_STEPS; step++){
+    const filtered = applyScanFilters(stateScan.results);
+    if(filtered.length >= target) break;
+    const blockers = diagnoseFilters(stateScan.results);
+    if(!blockers.length) break;
+    const [topFilter, count] = blockers[0];
+    // Map filter name → the DOM control to relax, and HOW to relax it
+    const relaxMap = {
+      'Min Price':       () => { const el = $('#minPrice'); if(+el.value > 0.5){ el.value = Math.max(0.5, +el.value - 1); el.dispatchEvent(new Event('input',{bubbles:true})); return `Min Price → $${el.value}`; } },
+      'Max Price':       () => { const el = $('#maxPrice'); if(+el.value < 30){ el.value = Math.min(30, +el.value + 5); el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Price → $${el.value}`; } },
+      'Min $-Vol (20d)': () => { const el = $('#minDvol'); if(+el.value > 50){ el.value = Math.max(50, Math.floor(+el.value / 2)); el.dispatchEvent(new Event('input',{bubbles:true})); return `Min $-Vol → $${el.value}K`; } },
+      'Min Vol Surge':   () => { const el = $('#minSurge'); if(+el.value > 1){ el.value = Math.max(1, +el.value - 0.5); el.dispatchEvent(new Event('input',{bubbles:true})); return `Min Vol Surge → ${el.value}×`; } },
+      'Min % Change':    () => { const el = $('#minChg'); if(+el.value > -20){ el.value = +el.value - 5; el.dispatchEvent(new Event('input',{bubbles:true})); return `Min % Change → ${el.value}%`; } },
+      'Min 5d Return':   () => { const el = $('#min5d'); if(+el.value > -50){ el.value = +el.value - 10; el.dispatchEvent(new Event('input',{bubbles:true})); return `Min 5d Return → ${el.value}%`; } },
+      'Near 52w High':   () => { const el = $('#near52'); if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `52w High → off`; } },
+      'Vol/50d':         () => { const el = $('#minV50'); if(+el.value > 1){ el.value = 1; el.dispatchEvent(new Event('input',{bubbles:true})); return `Vol/50d → off`; } },
+      'Vol/200d':        () => { const el = $('#minV200'); if(+el.value > 1){ el.value = 1; el.dispatchEvent(new Event('input',{bubbles:true})); return `Vol/200d → off`; } },
+      'Min Gap %':       () => { const el = $('#minGap'); if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `Min Gap → off`; } },
+      'MA Filter':       () => { const el = $('#maFilter'); if(el.value !== 'off'){ el.value = 'off'; el.dispatchEvent(new Event('change',{bubbles:true})); return `MA Filter → off`; } },
+      'Consec Green':    () => { const el = $('#minGreen'); if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `Consec Green → off`; } },
+      'RS vs SPY':       () => { const el = $('#minRs'); if(+el.value > -30){ el.value = -30; el.dispatchEvent(new Event('input',{bubbles:true})); return `RS vs SPY → off`; } },
+      'Max 5d Drop':     () => { const el = $('#maxDrop'); if(+el.value < 60){ el.value = Math.min(60, +el.value + 10); el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Drop → ${el.value}%`; } },
+      'Min Vol Shares':  () => { const el = $('#minVolShares'); if(+el.value > 50){ el.value = Math.max(50, Math.floor(+el.value / 2)); el.dispatchEvent(new Event('input',{bubbles:true})); return `Min Vol Shares → ${el.value}K`; } },
+      'Max Float':       () => { const el = $('#maxFloat'); if(+el.value > 0 && +el.value < 100){ el.value = Math.min(100, +el.value * 2); el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Float → ${el.value}M`; } else if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Float → off`; } },
+      'Min Float Rot':   () => { const el = $('#minFloatRot'); if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `Min Float Rot → off`; } },
+      'MACD Signal':     () => { const el = $('#macdSignal'); if(el.value !== 'off'){ el.value = 'off'; el.dispatchEvent(new Event('change',{bubbles:true})); return `MACD Signal → off`; } },
+      'Max Coil %':      () => { const el = $('#maxCoil'); if(+el.value > 0 && +el.value < 40){ el.value = Math.min(40, +el.value + 5); el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Coil → ${el.value}%`; } else if(+el.value > 0){ el.value = 0; el.dispatchEvent(new Event('input',{bubbles:true})); return `Max Coil → off`; } },
+      'First-Pop':       () => { const el = $('#firstPop'); if(el.checked){ el.checked = false; el.dispatchEvent(new Event('change',{bubbles:true})); return `First-Pop → off`; } },
+      'Deep Pullback':   () => { const el = $('#deepPull'); if(el.checked){ el.checked = false; el.dispatchEvent(new Event('change',{bubbles:true})); return `Deep Pullback → off`; } },
+    };
+    const relaxer = relaxMap[topFilter];
+    if(!relaxer){ break; }
+    const msg = relaxer();
+    if(!msg){ break; }   // can't relax further on this filter
+    changes.push(msg);
+  }
+  renderScan();
+  const final = applyScanFilters(stateScan.results).length;
+  toast(`⚡ Auto-relaxed to ${final} results · ${changes.length} filter(s) widened: ${changes.slice(0,3).join(' · ')}${changes.length>3?' · …':''}`, 'ok');
+}
+
 function applyScanFilters(results, opts = {}){
   const s = getScanSettings();
   return results.filter(r => {
@@ -1112,14 +1205,42 @@ function renderScan(){
   $('#scanResultsWrap').style.display = 'block';
   $('#scanMeta').textContent = `${filtered.length} / ${all.length} · sort: ${key} ${dir<0?'↓':'↑'}`;
 
-  if(!filtered.length){
-    const total = all.length;
-    const hint = total > 0
-      ? `<div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6">Scan ได้ <b style="color:var(--text)">${total}</b> หุ้น แต่ไม่มีตัวไหนผ่านทุก filter<br/>👉 ลองกด <b style="color:var(--pink)">🟢 Easy</b> preset ข้างบน หรือลด Min Volume Surge / Min % Change</div>`
-      : '<div style="margin-top:8px;font-size:12px;color:var(--muted)">กดปุ่ม <b>🌊 Scan Market Live</b> เพื่อเริ่มสแกน</div>';
-    $('#scanBody').innerHTML = `<tr><td colspan="16"><div class="empty"><div class="icon">🌊</div>No tickers match the filters${hint}</div></td></tr>`;
-    return;
+  // Low-result diagnostic: if < 10 results, show which filter rejected the most
+  // candidates so the user knows exactly what to relax.
+  const LOW_THRESHOLD = 10;
+  if(filtered.length < LOW_THRESHOLD && all.length > 0){
+    const rejectBreakdown = diagnoseFilters(all);
+    const topBlockers = rejectBreakdown.slice(0, 4);
+    const relaxBtn = `<button onclick="autoRelaxUntilN(${LOW_THRESHOLD})" style="margin-top:8px;padding:8px 16px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:0;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px">⚡ Auto-Relax to show ≥${LOW_THRESHOLD}</button>`;
+    const diagHtml = topBlockers.length
+      ? `<div style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6">
+          <b style="color:var(--text)">Filter rejection breakdown</b> (จากทั้งหมด ${all.length} หุ้น):<br/>
+          ${topBlockers.map(([filter, count]) => `· <code style="color:var(--pink)">${filter}</code> ตัด <b style="color:var(--text)">${count}</b> ตัว`).join('<br/>')}
+        </div>`
+      : '';
+    if(!filtered.length){
+      $('#scanBody').innerHTML = `<tr><td colspan="16"><div class="empty"><div class="icon">🌊</div>
+        <div style="font-size:14px;margin-bottom:4px">No tickers match the filters</div>
+        <div style="font-size:12px;color:var(--muted)">Scan ได้ <b style="color:var(--text)">${all.length}</b> หุ้น แต่ filter ตัดหมด</div>
+        ${diagHtml}
+        <div style="margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+          ${relaxBtn}
+          <button onclick="applyScanPreset('easy')" style="padding:8px 14px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;font-weight:700;cursor:pointer;font-size:12px">🟢 Easy preset</button>
+        </div>
+      </div></td></tr>`;
+      return;
+    }
+    // Append diagnostic banner above results when < 10
+    const banner = `<tr><td colspan="16" style="padding:10px;background:rgba(245,158,11,.08);border-left:3px solid var(--gold)">
+      <div style="font-size:12px;color:var(--text)">⚠️ Only <b>${filtered.length}</b> candidates passed (target ≥${LOW_THRESHOLD}). ${diagHtml.replace(/style="margin-top:10px;/, 'style="margin-top:0;display:inline-block;margin-left:8px;')}
+      <div style="margin-top:8px">${relaxBtn} <button onclick="applyScanPreset('easy')" style="padding:6px 12px;background:var(--bg3);color:var(--text);border:1px solid var(--line2);border-radius:8px;font-weight:700;cursor:pointer;font-size:11px">🟢 Easy preset</button></div>
+      </div></td></tr>`;
+    $('#scanBody').innerHTML = banner;   // will be appended to below
+  } else {
+    $('#scanBody').innerHTML = '';
   }
+
+  if(!filtered.length) return;
 
   // Identify top-5 LEADERS by today's % gain (regardless of current sort) per spec
   const leaders = new Set(
@@ -1152,7 +1273,7 @@ function renderScan(){
     return `<span style="color:var(--muted)">${v}</span>`;
   };
 
-  $('#scanBody').innerHTML = filtered.slice(0, 200).map(r => {
+  $('#scanBody').innerHTML += filtered.slice(0, 200).map(r => {
     const vsBadge = r.volSurge >= 5 ? `<span class="vol-hot">${r.volSurge.toFixed(1)}×</span>` : r.volSurge >= 2 ? `<span class="vol-warm">${r.volSurge.toFixed(1)}×</span>` : (r.volSurge?.toFixed(1) + '×' || '—');
     const v50 = r.volSurge50 != null ? (r.volSurge50 >= 3 ? `<span class="vol-hot">${r.volSurge50.toFixed(1)}×</span>` : r.volSurge50 >= 1.5 ? `<span class="vol-warm">${r.volSurge50.toFixed(1)}×</span>` : r.volSurge50.toFixed(1)+'×') : '—';
     const chgCls = r.chgPct >= 0 ? 'pos' : 'neg';
@@ -1275,9 +1396,13 @@ const SCAN_PRESETS = {
     minPrice: 2,   maxPrice: 10, minDvol: 500, minSurge: 5,     minChg: 15,  minVolShares: 500, maxDrop: 15, minV50: 2,   minGap: 5,  minGreen: 0,  minRs: 10,  maFilter: 'sma20_50',  maxFloat: 5,  minFloatRot: 5 },
   imbalance: { // 🎯 Demand-Supply Imbalance spec: low-float squeeze candidates
     minPrice: 2,   maxPrice: 10, minDvol: 300, minSurge: 5,     minChg: 10,  minVolShares: 300, maxDrop: 20, minV50: 3,   minGap: 2,  minGreen: 0,  minRs: 0,   maFilter: 'off',       maxFloat: 5,  minFloatRot: 5 },
-  multibagger: { // 🌋 Multi-Bagger Coiling: early-stage reversal from long pullback + MACD bullish turn + squeeze
-    minPrice: 2,   maxPrice: 20, minDvol: 200, minSurge: 2,     minChg: 1,   minVolShares: 150, maxDrop: 30, minV50: 1.5, minGap: 0,  minGreen: 0,  minRs: 10,  maFilter: 'off',       maxFloat: 20, minFloatRot: 0,
-    macdSignal: 'turned', maxCoil: 12, firstPop: true, deepPull: true },
+  multibagger: { // 🌋 Multi-Bagger Reversal: deep pullback + MACD bullish turn + volume confirm (RBOT-style)
+    // Retuned to actually find candidates. Key insight: deep-pullback reversals have
+    // DEEPLY negative RS vs SPY by construction — the reversal IS the catalyst. So we
+    // drop the RS gate. We also drop strict coil/firstPop since reversals often fire
+    // from loose bases (RBOT consolidated $6-$9, not a tight range).
+    minPrice: 2,   maxPrice: 20, minDvol: 100, minSurge: 1.5,   minChg: 0,   minVolShares: 100, maxDrop: 60, minV50: 1,   minGap: 0,  minGreen: 0,  minRs: -30, maFilter: 'off',       maxFloat: 50, minFloatRot: 0,
+    macdSignal: 'turned', maxCoil: 0, firstPop: false, deepPull: true },
 };
 function applyScanPreset(name){
   const p = SCAN_PRESETS[name];
