@@ -1419,12 +1419,14 @@ const SCAN_PRESETS = {
   imbalance: { // 🎯 Demand-Supply Imbalance spec: low-float squeeze candidates
     minPrice: 2,   maxPrice: 10, minDvol: 300, minSurge: 5,     minChg: 10,  minVolShares: 300, maxDrop: 20, minV50: 3,   minGap: 2,  minGreen: 0,  minRs: 0,   maFilter: 'off',       maxFloat: 5,  minFloatRot: 5 },
   multibagger: { // 🌋 Multi-Bagger Reversal: deep pullback + MACD bullish turn + volume confirm (RBOT-style)
-    // Retuned to actually find candidates. Key insight: deep-pullback reversals have
-    // DEEPLY negative RS vs SPY by construction — the reversal IS the catalyst. So we
-    // drop the RS gate. We also drop strict coil/firstPop since reversals often fire
-    // from loose bases (RBOT consolidated $6-$9, not a tight range).
-    minPrice: 2,   maxPrice: 20, minDvol: 100, minSurge: 1.5,   minChg: 0,   minVolShares: 100, maxDrop: 60, minV50: 1,   minGap: 0,  minGreen: 0,  minRs: -30, maFilter: 'off',       maxFloat: 50, minFloatRot: 0,
-    macdSignal: 'turned', maxCoil: 0, firstPop: false, deepPull: true },
+    // Live-tuned on bullzeeker.com data (Dec 2026 market reality):
+    // - Most reversals have hist just positive + rising (not "crossed above 0 today")
+    //   → use 'rising' instead of 'turned' to catch MARA/HOOD/RIOT/PLTR-shape setups
+    // - Volume varies wildly intraday on pennies → drop minSurge to 1× (off), keep deepPull
+    //   + MACD rising as the real signal
+    // - Allow slightly-red days (chg -3) → a reversal day often opens red before going green
+    minPrice: 2,   maxPrice: 20, minDvol: 100, minSurge: 1,     minChg: -3,  minVolShares: 100, maxDrop: 60, minV50: 1,   minGap: 0,  minGreen: 0,  minRs: -30, maFilter: 'off',       maxFloat: 50, minFloatRot: 0,
+    macdSignal: 'rising', maxCoil: 0, firstPop: false, deepPull: true },
 };
 function applyScanPreset(name){
   const p = SCAN_PRESETS[name];
