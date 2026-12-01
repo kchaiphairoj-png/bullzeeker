@@ -327,7 +327,8 @@ gtag('js',new Date());gtag('config','G-D593QC1NXE');
           <label>📊 MACD signal</label>
           <select id="macdSignal" title="Multi-Bagger: MACD histogram turning positive or already positive and rising">
             <option value="off" selected>off (ignore)</option>
-            <option value="turned">Histogram just turned + (vandag flip)</option>
+            <option value="turned">Histogram turned + (within last 5 bars)</option>
+            <option value="turnedToday">Histogram just turned + (today only)</option>
             <option value="positive">Histogram > 0</option>
             <option value="rising">Histogram > 0 AND rising</option>
             <option value="cross">MACD line > signal (bullish side)</option>
@@ -609,8 +610,9 @@ async function fetchTickerData(ticker, useCache=true){
 
     // === MACD (12, 26, 9) — bullish-turn signals ===
     let macdHist = null, macdHistPrev = null, macdLine = null, macdSignal = null;
-    let macdHistTurnedPositive = false;    // hist crossed above 0 on this bar
-    let macdHistRising = false;             // hist > prev hist AND hist >= 0 (momentum building)
+    let macdHistTurnedPositive = false;      // hist crossed above 0 on this bar
+    let macdHistTurnedRecently = false;      // hist crossed above 0 in last 5 bars (catches early reversals)
+    let macdHistRising = false;              // hist > prev hist AND hist >= 0
     let macdLineAboveSignal = false;
     if(closes.length >= 35){
       const m = _macd(closes, 12, 26, 9);
@@ -622,6 +624,17 @@ async function fetchTickerData(ticker, useCache=true){
       if(macdHist != null && macdHistPrev != null){
         macdHistTurnedPositive = macdHist > 0 && macdHistPrev <= 0;
         macdHistRising = macdHist > macdHistPrev && macdHist >= 0;
+      }
+      // Recent turn — flip from ≤0 to >0 anywhere in last 5 bars, and still positive now
+      if(macdHist != null && macdHist > 0){
+        for(let k = 1; k <= 5 && last-k-1 >= 0; k++){
+          const h0 = m.histogram[last-k-1], h1 = m.histogram[last-k];
+          if(h0 != null && h1 != null && h0 <= 0 && h1 > 0){
+            macdHistTurnedRecently = true;
+            break;
+          }
+        }
+        if(!macdHistTurnedRecently && macdHistTurnedPositive) macdHistTurnedRecently = true;
       }
       macdLineAboveSignal = macdLine != null && macdSignal != null && macdLine > macdSignal;
     }
@@ -682,7 +695,7 @@ async function fetchTickerData(ticker, useCache=true){
       return5d, return20d, return60d,
       // Multi-Bagger coiling additions
       macdHist, macdHistPrev, macdLine, macdSignal,
-      macdHistTurnedPositive, macdHistRising, macdLineAboveSignal,
+      macdHistTurnedPositive, macdHistTurnedRecently, macdHistRising, macdLineAboveSignal,
       coilPct, coilRatio,
       isFirstPop, basePrevHigh, deepPullback,
       marketState: meta.marketState, currency: meta.currency,
@@ -1062,13 +1075,14 @@ function diagnoseFilters(results){
   check('RS vs SPY',      (r,s) => !(s.minRs > -30) || (r.rsVsSpy60d != null && r.rsVsSpy60d >= s.minRs));
   check('Max 5d Drop',    (r,s) => !(r.distFromRecent5dHigh != null && r.distFromRecent5dHigh < -s.maxDrop));
   check('Min Vol Shares', (r,s) => !(s.minVolShares > 0) || (r.volume != null && r.volume >= s.minVolShares));
-  check('Max Float',      (r,s) => !(s.maxFloat > 0) || (r.floatShares != null && r.floatShares <= s.maxFloat));
+  check('Max Float',      (r,s) => !(s.maxFloat > 0) || r.floatShares == null || r.floatShares <= s.maxFloat);  // unknown = pass
   check('Min Float Rot',  (r,s) => !(s.minFloatRot > 0) || (r.floatRotation != null && r.floatRotation >= s.minFloatRot));
   check('MACD Signal',    (r,s) => {
-    if(s.macdSignal === 'turned')   return r.macdHistTurnedPositive;
-    if(s.macdSignal === 'positive') return r.macdHist != null && r.macdHist > 0;
-    if(s.macdSignal === 'rising')   return r.macdHistRising;
-    if(s.macdSignal === 'cross')    return r.macdLineAboveSignal;
+    if(s.macdSignal === 'turned')      return r.macdHistTurnedRecently;
+    if(s.macdSignal === 'turnedToday') return r.macdHistTurnedPositive;
+    if(s.macdSignal === 'positive')    return r.macdHist != null && r.macdHist > 0;
+    if(s.macdSignal === 'rising')      return r.macdHistRising;
+    if(s.macdSignal === 'cross')       return r.macdLineAboveSignal;
     return true;
   });
   check('Max Coil %',     (r,s) => !(s.maxCoil > 0) || (r.coilPct != null && r.coilPct <= s.maxCoil));
@@ -1148,17 +1162,21 @@ function applyScanFilters(results, opts = {}){
     // Anti-pump: if we have dist from recent 5d high and it dropped more than max, reject
     if(r.distFromRecent5dHigh != null && r.distFromRecent5dHigh < -s.maxDrop) return false;
     if(s.minVolShares > 0 && (r.volume == null || r.volume < s.minVolShares)) return false;
-    // Float — only applied if slider > 0 AND we have data for this ticker.
-    // If opts.skipFloat, let candidates through so we can enrich them next.
+    // Float — only applied if slider > 0. When floatShares is unknown (not yet
+    // enriched), PASS the stock through — otherwise we'd reject every candidate
+    // before the enrichment step even has a chance to fetch data (chicken-and-egg).
+    // Only KNOWN above-limit floats get rejected.
     if(!opts.skipFloat && s.maxFloat > 0){
-      if(r.floatShares == null || r.floatShares > s.maxFloat) return false;
+      if(r.floatShares != null && r.floatShares > s.maxFloat) return false;
     }
     // Float rotation — volume / floatShares. Needs both to be present.
     if(!opts.skipFloat && s.minFloatRot > 0){
       if(r.floatRotation == null || r.floatRotation < s.minFloatRot) return false;
     }
-    // MACD signal
-    if(s.macdSignal === 'turned'   && !r.macdHistTurnedPositive) return false;
+    // MACD signal — "turned" now means "turned up in the last 5 bars" (not just today),
+    // so stocks like RBOT whose histogram flipped 2-3 days ago still qualify.
+    if(s.macdSignal === 'turned'   && !r.macdHistTurnedRecently) return false;
+    if(s.macdSignal === 'turnedToday' && !r.macdHistTurnedPositive) return false;
     if(s.macdSignal === 'positive' && !(r.macdHist != null && r.macdHist > 0)) return false;
     if(s.macdSignal === 'rising'   && !r.macdHistRising) return false;
     if(s.macdSignal === 'cross'    && !r.macdLineAboveSignal) return false;
@@ -1300,7 +1318,7 @@ function renderScan(){
       <td class="col-mobile-hide">${vsSma20}</td>
       <td class="col-mobile-hide">${rsCell}</td>
       <td class="col-mobile-hide">${r.coilPct != null ? (r.coilPct <= 8 ? `<span style="color:#ef4444;font-weight:800">${r.coilPct.toFixed(0)}%🌀</span>` : r.coilPct <= 15 ? `<span style="color:#fbbf24;font-weight:700">${r.coilPct.toFixed(0)}%</span>` : r.coilPct.toFixed(0)+'%') : '—'}</td>
-      <td class="col-mobile-hide">${r.macdHistTurnedPositive ? '<span style="color:#22c55e;font-weight:800">🟢 FLIP</span>' : r.macdHistRising ? '<span style="color:#22c55e">↑</span>' : r.macdHist != null && r.macdHist > 0 ? '<span style="color:#22c55e;opacity:.6">+</span>' : r.macdHist != null && r.macdHist < 0 ? '<span style="color:#ef4444;opacity:.6">−</span>' : '—'}</td>
+      <td class="col-mobile-hide">${r.macdHistTurnedPositive ? '<span style="color:#22c55e;font-weight:800">🟢 FLIP</span>' : r.macdHistTurnedRecently ? '<span style="color:#22c55e;font-weight:700">🟢 turn</span>' : r.macdHistRising ? '<span style="color:#22c55e">↑</span>' : r.macdHist != null && r.macdHist > 0 ? '<span style="color:#22c55e;opacity:.6">+</span>' : r.macdHist != null && r.macdHist < 0 ? '<span style="color:#ef4444;opacity:.6">−</span>' : '—'}</td>
       <td class="col-mobile-hide ${r.return5d>=0?'pos':'neg'}">${fmtPct(r.return5d)}</td>
       <td class="col-mobile-hide ${r.distFrom52wHigh>=-10?'pos':'neg'}">${fmtPct(r.distFrom52wHigh)}</td>
       <td class="col-mobile-hide">${catBadge}</td>

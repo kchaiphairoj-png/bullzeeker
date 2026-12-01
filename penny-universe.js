@@ -141,6 +141,14 @@ const PENNY_SPAC_POST = [
 'CLOV','OPFI','MQ','COMP','PATH','HUMA','GENI','RSVR','ACHR','JOBY','EH','LUNR','SPCE',
 ];
 
+// AI / Robotics / Quantum small-caps — hot reversal candidates
+const PENNY_AI_ROBOT = [
+'RBOT','BBAI','SOUN','SYM','RGTI','IONQ','QUBT','ARQQ','AMPX','APLD','WULF','VRT',
+'BZFD','SMCI','TTD','UPST','HOOD','COMP','PLTR','AI','EVGO','CHPT','BLNK','GEV',
+'SERV','POWW','LAZR','VLD','OUST','INVZ','MARA','RIOT','CORZ','CIFR','BTBT','HIVE',
+'NMG','ATOM','CRGY','LUMN','VSAT','ASTR','UAVS','DRCT','FFIV','DUOL','PATH','AI',
+];
+
 // Merge and dedupe
 const _all = [
   ...PENNY_BIOTECH,
@@ -153,6 +161,7 @@ const _all = [
   ...PENNY_RETAIL_CONSUMER,
   ...PENNY_INDUSTRIAL,
   ...PENNY_SPAC_POST,
+  ...PENNY_AI_ROBOT,
 ];
 const PENNY_ALL = [...new Set(_all)].sort();
 
@@ -168,8 +177,9 @@ global.BULLZEEKER_PENNY_UNIVERSE = {
   retail: [...new Set(PENNY_RETAIL_CONSUMER)].sort(),
   industrial: [...new Set(PENNY_INDUSTRIAL)].sort(),
   spac: [...new Set(PENNY_SPAC_POST)].sort(),
+  ai_robot: [...new Set(PENNY_AI_ROBOT)].sort(),
 };
 
-console.log(`🚀 Bullzeeker Penny Universe loaded: ${PENNY_ALL.length} tickers · 10 sectors`);
+console.log(`🚀 Bullzeeker Penny Universe loaded: ${PENNY_ALL.length} tickers · 11 sectors`);
 
 })(typeof window !== 'undefined' ? window : globalThis);
