@@ -547,7 +547,11 @@ async function fetchTickerData(ticker, useCache=true){
     if(closes.length < 5) return null;
     const nC = closes.length;
     const price = meta.regularMarketPrice ?? closes[nC-1];
-    const prevClose = meta.chartPreviousClose ?? (nC >= 2 ? closes[nC-2] : null);
+    // NOTE: meta.chartPreviousClose = close BEFORE the first bar in the range (e.g. ~1 year ago
+    // for range=1y) — NOT yesterday. Using it gave -70% to -90% "day changes" on reversal
+    // stocks. Use the actual second-to-last close instead; fall back to meta.previousClose,
+    // then chartPreviousClose only as last resort.
+    const prevClose = (nC >= 2 ? closes[nC-2] : null) ?? meta.previousClose ?? meta.chartPreviousClose;
     const chgPct = prevClose ? (price/prevClose - 1) * 100 : null;
 
     // === VOLUME METRICS (Priority 1 — multi-period) ===
