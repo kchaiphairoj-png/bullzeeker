@@ -146,15 +146,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
   <p>Intraday 5-min scanner — <b>8 alert modes</b>: 🌅 PM Gap · 🌙 PM Vol Surge · ☀️ Opening Range Breakout · 🚀 Gap &amp; Go · 💥 52w High Breakout · 🔥 Unusual Volume · 📊 VWAP Reclaim · 🎯 Multi-Alert. Supports <b>pre-market (16:00-21:30 ICT)</b>, regular session, and after-hours. Auto-refresh 60s during any active session. <b>Yahoo free data ดีเลย์ ~15-20 นาที</b> — เทรดจริงใช้ broker feed.</p>
 </div>
 
-<div class="disclaimer">⚠️ <b>Research tool only — not investment advice.</b> Day trading carries extreme risk. Yahoo 5-min data is delayed ~15-20 min — for live execution use your broker's direct feed. Alert triggers are pattern detection, not entry signals.</div>
+<div class="disclaimer">⚠️ <b>Research tool only — not investment advice.</b> Day trading carries extreme risk. Yahoo 5-min data is delayed ~15-20 min — for live execution use your broker's direct feed. Alert triggers are pattern detection, not entry signals.<br/>📌 <b>Pre-market note:</b> Yahoo free API gives PM prices but <b>no PM volume</b> (vol=0 for all PM bars) — PM alerts are PRICE-based only. For live PM volume you need a broker feed (Thinkorswim/IBKR) or paid data (IEX Cloud ~$9/mo).</div>
 
 <div class="card">
   <div class="card-h"><h2>🎯 Alert Mode</h2><span id="lastScan" style="font-size:11px;color:var(--muted)"></span></div>
 
   <div class="alert-tabs" id="alertTabs">
     <button class="alert-tab on" data-mode="multi">🎯 Multi-Alert</button>
-    <button class="alert-tab" data-mode="pmgap" title="Pre-market gap (|gap| ≥ 3% + PM volume)">🌅 PM Gap</button>
-    <button class="alert-tab" data-mode="pmvol" title="Pre-market unusual volume (PM vol ≥ 100K + |move| ≥ 2%)">🌙 PM Vol Surge</button>
+    <button class="alert-tab" data-mode="pmgap" title="Pre-market move |%| ≥ 2% on liquid name (price-based — Yahoo doesn't provide PM volume)">🌅 PM Gap (±2%)</button>
+    <button class="alert-tab" data-mode="pmvol" title="Pre-market move |%| ≥ 5% — big movers only">🌙 PM Big Mover (±5%)</button>
     <button class="alert-tab" data-mode="orb">☀️ Opening Range Breakout</button>
     <button class="alert-tab" data-mode="gap">🚀 Gap &amp; Go</button>
     <button class="alert-tab" data-mode="52w">💥 52w High + RVOL</button>
@@ -212,8 +212,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
 
 <div class="stats" id="stats">
   <div class="stat pink"><label>⚡ Alerts</label><div class="v" id="sAlerts">—</div></div>
-  <div class="stat gold"><label>🌅 PM Gap</label><div class="v" id="sPmgap">—</div></div>
-  <div class="stat red"><label>🌙 PM Vol</label><div class="v" id="sPmvol">—</div></div>
+  <div class="stat gold"><label>🌅 PM Gap ±2%</label><div class="v" id="sPmgap">—</div></div>
+  <div class="stat red"><label>🌙 PM Big ±5%</label><div class="v" id="sPmvol">—</div></div>
   <div class="stat cyan"><label>☀️ ORB</label><div class="v" id="sOrb">—</div></div>
   <div class="stat gold"><label>🚀 Gap&amp;Go</label><div class="v" id="sGap">—</div></div>
   <div class="stat pink"><label>💥 52w High</label><div class="v" id="s52w">—</div></div>
@@ -487,18 +487,14 @@ function analyze(d){
 
   // RVOL — session-aware. Normalize by time elapsed in the active session only.
   // PM session: 4-9:30 ET (5.5h = 66 bars); Reg: 9:30-16 ET (6.5h = 78 bars); Post: 16-20 ET (4h = 48 bars)
+  // CRITICAL CAVEAT: Yahoo's free intraday API returns vol=0 for ALL pre/post bars.
+  // In those sessions we leave rvol=null (meaning "unknown — don't filter by it") so
+  // the Min RVOL slider doesn't reject every stock during PM.
   const PM_BARS_FULL = 66, REG_BARS_FULL = 78, AH_BARS_FULL = 48;
   let rvol = null;
-  if(sessionChoice === 'pre' || (sessionChoice === 'auto' && currentSession() === 'pre')){
-    if(avgPmVol > 0 && pmBars.length > 0){
-      const expected = avgPmVol * (pmBars.length / PM_BARS_FULL);
-      rvol = expected > 0 ? pmVol / expected : null;
-    }
-  } else if(sessionChoice === 'post' || (sessionChoice === 'auto' && currentSession() === 'post')){
-    if(avgAhVol > 0 && ahBars.length > 0){
-      const expected = avgAhVol * (ahBars.length / AH_BARS_FULL);
-      rvol = expected > 0 ? (activeBars === ahBars ? volToday : ahBars.reduce((a,i)=>a+(vols[i]||0),0)) / expected : null;
-    }
+  const liveSess = sessionChoice === 'auto' ? currentSession() : sessionChoice;
+  if(liveSess === 'pre' || liveSess === 'post'){
+    rvol = null;   // Yahoo doesn't provide pre/post volume → rvol intentionally unknown
   } else {
     // Regular / all
     const baseline = sessionChoice === 'all' ? avgDayVol : avgRegVol;
@@ -529,11 +525,16 @@ function analyze(d){
   const distFrom52w = yearHigh ? (price/yearHigh - 1)*100 : null;
 
   // === ALERT TRIGGERS ===
+  // IMPORTANT: Yahoo free intraday API returns vol=0 for ALL pre/post bars (verified).
+  // PM alerts must be PRICE-based only. Volume validation happens via regular-session
+  // historical liquidity (meta.regularMarketVolume) as a noise filter.
+  const yesterdayRegVol = meta.regularMarketVolume || 0;
+  const liquidEnough = yesterdayRegVol >= 100000;   // ≥100K shares yesterday = tradable
   const alerts = [];
-  // 🌅 PM Gap: pre-market move |%| >= 3% + PM volume >= 20K (low float-safe)
-  if(pmMovePct != null && Math.abs(pmMovePct) >= 3 && pmVol >= 20000) alerts.push('pmgap');
-  // 🌙 PM Vol Surge: PM volume >= 2× avg PM volume AND meaningful move (|%|>=2%)
-  if(avgPmVol > 0 && pmVol >= avgPmVol * 2 && pmMovePct != null && Math.abs(pmMovePct) >= 2 && pmVol >= 50000) alerts.push('pmvol');
+  // 🌅 PM Gap: pre-market move |%| >= 2% (price-only, needs liquid name)
+  if(pmMovePct != null && Math.abs(pmMovePct) >= 2 && liquidEnough) alerts.push('pmgap');
+  // 🌙 PM Big Mover: pre-market move |%| >= 5% (replaces "PM Vol Surge" since Yahoo gives no PM vol)
+  if(pmMovePct != null && Math.abs(pmMovePct) >= 5 && liquidEnough) alerts.push('pmvol');
   // ORB: opening range broken + RVOL >= 2 + currently green
   if(orBroken && rvol != null && rvol >= 2 && chgPct > 0) alerts.push('orb');
   // Gap & Go: gap >= +2% AND price still > open * 1.005 AND RVOL >= 2
@@ -666,8 +667,8 @@ function render(){
   const fmtVol = v => v == null ? '—' : v >= 1e9 ? (v/1e9).toFixed(2)+'B' : v >= 1e6 ? (v/1e6).toFixed(2)+'M' : v >= 1e3 ? (v/1e3).toFixed(0)+'K' : v;
   const fmtDol = v => v == null ? '—' : v >= 1e9 ? '$'+(v/1e9).toFixed(2)+'B' : v >= 1e6 ? '$'+(v/1e6).toFixed(1)+'M' : '$'+(v/1e3).toFixed(0)+'K';
   const alertBadge = a => ({
-    pmgap:'<span class="badge-alert b-gap" title="Pre-market gap ±3%+ with volume">🌅PM-GAP</span>',
-    pmvol:'<span class="badge-alert b-vol" title="Pre-market unusual volume (>2× PM avg)">🌙PM-VOL</span>',
+    pmgap:'<span class="badge-alert b-gap" title="Pre-market move ≥ ±2%">🌅PM-GAP</span>',
+    pmvol:'<span class="badge-alert b-vol" title="Pre-market big mover ≥ ±5%">🌙PM-BIG</span>',
     orb:  '<span class="badge-alert b-orb">☀️ORB</span>',
     gap:  '<span class="badge-alert b-gap">🚀GAP</span>',
     '52w':'<span class="badge-alert b-52w">💥52W</span>',
