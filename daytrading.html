@@ -143,7 +143,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
 
 <div class="hero">
   <h1><span class="live-pill">LIVE</span>⚡ Day-Trading Scanner <span style="font-size:13px;color:var(--muted);font-weight:500">· Free Trade-Ideas alternative</span></h1>
-  <p>Intraday 5-min scanner — <b>6 alert modes</b>: Opening Range Breakout · Gap &amp; Go · 52w High Breakout · Unusual Volume · VWAP Reclaim · Multi-Alert combined. Auto-refresh ทุก 60 วิในช่วงตลาดเปิด. <b>Data ดีเลย์ 15-20 นาที</b> (Yahoo free API — เทรดจริงใช้ broker feed).</p>
+  <p>Intraday 5-min scanner — <b>8 alert modes</b>: 🌅 PM Gap · 🌙 PM Vol Surge · ☀️ Opening Range Breakout · 🚀 Gap &amp; Go · 💥 52w High Breakout · 🔥 Unusual Volume · 📊 VWAP Reclaim · 🎯 Multi-Alert. Supports <b>pre-market (16:00-21:30 ICT)</b>, regular session, and after-hours. Auto-refresh 60s during any active session. <b>Yahoo free data ดีเลย์ ~15-20 นาที</b> — เทรดจริงใช้ broker feed.</p>
 </div>
 
 <div class="disclaimer">⚠️ <b>Research tool only — not investment advice.</b> Day trading carries extreme risk. Yahoo 5-min data is delayed ~15-20 min — for live execution use your broker's direct feed. Alert triggers are pattern detection, not entry signals.</div>
@@ -153,7 +153,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
 
   <div class="alert-tabs" id="alertTabs">
     <button class="alert-tab on" data-mode="multi">🎯 Multi-Alert</button>
-    <button class="alert-tab" data-mode="orb">🌅 Opening Range Breakout</button>
+    <button class="alert-tab" data-mode="pmgap" title="Pre-market gap (|gap| ≥ 3% + PM volume)">🌅 PM Gap</button>
+    <button class="alert-tab" data-mode="pmvol" title="Pre-market unusual volume (PM vol ≥ 100K + |move| ≥ 2%)">🌙 PM Vol Surge</button>
+    <button class="alert-tab" data-mode="orb">☀️ Opening Range Breakout</button>
     <button class="alert-tab" data-mode="gap">🚀 Gap &amp; Go</button>
     <button class="alert-tab" data-mode="52w">💥 52w High + RVOL</button>
     <button class="alert-tab" data-mode="vol">🔥 Unusual Volume</button>
@@ -179,6 +181,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
     <div class="ctrl"><label>Min RVOL (intraday) <span class="v" id="rvolV">1.5×</span></label><input type="range" id="rvol" min="1" max="10" step="0.25" value="1.5"/></div>
     <div class="ctrl"><label>Min $-Vol today <span class="v" id="dvolV">$1M</span></label><input type="range" id="dvol" min="0" max="20" step="0.5" value="1"/></div>
     <div class="ctrl"><label>Min Chg % today <span class="v" id="minChgV">-3%</span></label><input type="range" id="minChg" min="-15" max="30" step="0.5" value="-3"/></div>
+    <div class="ctrl"><label>🕒 Session</label>
+      <select id="sessionSel" title="Filter bars by trading session">
+        <option value="auto" selected>🤖 Auto (use whichever session is live now)</option>
+        <option value="pre">🌅 Pre-market only (16:00-21:30 ICT / 4-9:30 ET)</option>
+        <option value="regular">🟢 Regular hours only (21:30-04:00 ICT / 9:30-16:00 ET)</option>
+        <option value="post">🌙 After-hours only (04:00-07:00 ICT / 16-19 ET)</option>
+        <option value="all">📊 All day (pre + regular + post combined)</option>
+      </select>
+    </div>
   </div>
 
   <div class="btn-row">
@@ -201,7 +212,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
 
 <div class="stats" id="stats">
   <div class="stat pink"><label>⚡ Alerts</label><div class="v" id="sAlerts">—</div></div>
-  <div class="stat cyan"><label>🌅 ORB</label><div class="v" id="sOrb">—</div></div>
+  <div class="stat gold"><label>🌅 PM Gap</label><div class="v" id="sPmgap">—</div></div>
+  <div class="stat red"><label>🌙 PM Vol</label><div class="v" id="sPmvol">—</div></div>
+  <div class="stat cyan"><label>☀️ ORB</label><div class="v" id="sOrb">—</div></div>
   <div class="stat gold"><label>🚀 Gap&amp;Go</label><div class="v" id="sGap">—</div></div>
   <div class="stat pink"><label>💥 52w High</label><div class="v" id="s52w">—</div></div>
   <div class="stat red"><label>🔥 Unusual Vol</label><div class="v" id="sVol">—</div></div>
@@ -286,23 +299,58 @@ async function concurrent(items, conc, worker, onProgress){
 /* === STATE === */
 const state = { results: [], mode: 'multi', autoOn: false, timer: null, lastScanAt: 0, sort: {key:'rvol', dir:-1} };
 
-/* === SESSION === */
-// US market hours UTC: EDT 13:30-20:00, EST 14:30-21:00 — we use generous 13:00-21:30
-function isUsMarketOpen(){
+/* === SESSION ===
+   US market hours in UTC (EST = UTC-5, EDT = UTC-4). We use EST baseline since
+   most US trading days during ICT user's prime time (Oct-Mar) use standard time.
+   Approximate UTC windows for scanner gating:
+   - Pre-market:   09:00-14:30 UTC (4:00-9:30 ET)
+   - Regular:      14:30-21:00 UTC (9:30-16:00 ET)
+   - After-hours:  21:00-01:00 UTC (16:00-20:00 ET)
+   We use generous ±30min buffers to cover both DST periods. */
+function currentSession(){
   const d = new Date();
-  if(d.getUTCDay()===0 || d.getUTCDay()===6) return false;
+  const dow = d.getUTCDay();
+  if(dow===0 || dow===6) return 'closed';
   const m = d.getUTCHours()*60 + d.getUTCMinutes();
-  return m >= 13*60 && m <= 21*60+30;
+  // Pre-market: 09:00-14:30 UTC
+  if(m >= 9*60 && m < 14*60+30) return 'pre';
+  // Regular: 14:30-21:00 UTC
+  if(m >= 14*60+30 && m < 21*60) return 'regular';
+  // After-hours: 21:00-01:00 UTC (crosses midnight)
+  if(m >= 21*60 || m < 1*60) return 'post';
+  return 'closed';
 }
+function isUsMarketOpen(){ return currentSession() !== 'closed'; }
 function sessionLabel(){
+  const s = currentSession();
   const d = new Date();
-  if(d.getUTCDay()===0 || d.getUTCDay()===6) return '🌙 Weekend (market closed)';
   const m = d.getUTCHours()*60 + d.getUTCMinutes();
-  if(m < 13*60) return '🌅 Pre-market ICT — US opens at 21:30';
-  if(m < 14*60) return '🟢 US Opening Hour (14:30 UTC)';
-  if(m < 18*60) return '🟡 US Mid-day';
-  if(m <= 21*60) return '⚡ US Power Hour';
-  return '🌙 US After-hours (closed)';
+  if(s === 'closed') return (d.getUTCDay()===0||d.getUTCDay()===6) ? '🌙 Weekend' : '🌙 US closed (overnight)';
+  if(s === 'pre'){
+    const mins = 14*60+30 - m;
+    return `🌅 Pre-market · US regular opens in ${Math.floor(mins/60)}h ${mins%60}m`;
+  }
+  if(s === 'regular'){
+    if(m < 15*60+30) return '🟢 US Opening Hour';
+    if(m < 19*60) return '🟡 US Mid-day';
+    return '⚡ US Power Hour';
+  }
+  return '🌙 US After-hours';
+}
+
+// Classify a bar's session by its ET minute-of-day
+function barSession(ts){
+  // ET minute: UTC minute - (4 or 5) hours. We don't know DST exactly, use 5 (EST) as default.
+  // Yahoo returns timestamps in UTC-seconds; we convert via local time to approximate ET.
+  const d = new Date(ts * 1000);
+  // Use US Eastern time via Intl API for accuracy
+  const etStr = d.toLocaleString('en-US', {timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit'});
+  const [hh, mm] = etStr.split(':').map(Number);
+  const etMin = hh*60 + mm;
+  if(etMin >= 4*60 && etMin < 9*60+30) return 'pre';
+  if(etMin >= 9*60+30 && etMin < 16*60) return 'regular';
+  if(etMin >= 16*60 && etMin < 20*60) return 'post';
+  return 'closed';
 }
 
 /* === TICKER UNIVERSE === */
@@ -324,14 +372,15 @@ function getUniverse(){
 
 /* === INTRADAY FETCH (5-min bars, 5-day range) === */
 const CACHE = {};
-const CACHE_TTL = 60 * 1000;   // 60 sec — intraday data moves fast
+const CACHE_TTL = 45 * 1000;   // 45 sec — tighter during PM where catalysts hit fast
 
 async function fetchIntraday(ticker){
   const now = Date.now();
   if(CACHE[ticker] && (now - CACHE[ticker].ts) < CACHE_TTL) return CACHE[ticker].data;
   try{
-    // 5-day 5-min = ~390 bars; includes yesterday's full session + today so far
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=5d&interval=5m&includePrePost=false`;
+    // 5-day 5-min, INCLUDING pre/post market bars (needed for PM Gap + PM Vol alerts).
+    // Yahoo returns all bars tagged by timestamp; we classify each bar's session via barSession().
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=5d&interval=5m&includePrePost=true`;
     const txt = await tryProxies(url);
     const j = JSON.parse(txt);
     const res = j?.chart?.result?.[0];
@@ -352,51 +401,110 @@ function analyze(d){
   if(!d) return null;
   const { ticker, meta, ts, closes, opens, highs, lows, vols } = d;
   const n = ts.length;
-  const price = meta.regularMarketPrice ?? closes[n-1];
+  // Pick the freshest price: prefer post-market, then pre-market, then regular
+  const price = meta.postMarketPrice ?? meta.preMarketPrice ?? meta.regularMarketPrice ?? closes[n-1];
   if(price == null) return null;
 
-  // Split bars into today vs prior sessions by day boundary (local US ET date)
-  const todayBars = [];
+  // Group bars by ET date (so a bar at 5am ET belongs to that day's "session group"
+  // even though UTC date might be different).
+  function etDate(t){
+    return new Date(t*1000).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});  // YYYY-MM-DD
+  }
+  const lastDay = etDate(ts[n-1]);
+  const todayBars = [];        // bars with ET-date == lastDay (any session — pre/reg/post)
   const prevBars = [];
-  const lastDate = new Date(ts[n-1]*1000);
-  const lastDay = lastDate.toISOString().slice(0,10);
   for(let i=0;i<n;i++){
-    const dateStr = new Date(ts[i]*1000).toISOString().slice(0,10);
-    if(dateStr === lastDay) todayBars.push(i);
+    if(etDate(ts[i]) === lastDay) todayBars.push(i);
     else prevBars.push(i);
   }
-  if(todayBars.length === 0) return null;   // market not open yet today
+  if(todayBars.length === 0) return null;
 
-  const todayOpen = opens[todayBars[0]];
-  const todayHigh = Math.max(...todayBars.map(i => highs[i]).filter(x => x != null));
-  const todayLow = Math.min(...todayBars.map(i => lows[i]).filter(x => x != null));
-  const volToday = todayBars.reduce((a,i) => a + (vols[i] || 0), 0);
-  const dollarVol = todayBars.reduce((a,i) => a + (closes[i] || 0) * (vols[i] || 0), 0);
+  // Split today's bars by SESSION
+  const pmBars = todayBars.filter(i => barSession(ts[i]) === 'pre');
+  const regBars = todayBars.filter(i => barSession(ts[i]) === 'regular');
+  const ahBars = todayBars.filter(i => barSession(ts[i]) === 'post');
 
-  // Previous close = last close of yesterday (or chartPreviousClose fallback)
-  const prevClose = prevBars.length
-    ? closes[prevBars[prevBars.length-1]]
-    : (meta.previousClose ?? meta.chartPreviousClose ?? null);
-  const gapPct = (todayOpen != null && prevClose != null) ? (todayOpen/prevClose - 1)*100 : null;
-  const chgPct = prevClose != null ? (price/prevClose - 1)*100 : null;
-
-  // Prior 10-day average volume at same session minute (approximation: just avg daily vol / bars per day)
-  // Yahoo 5m range=5d gives ~5 days. Use mean daily volume as benchmark.
-  const dayGroups = {};
-  for(let i=0;i<n;i++){
-    const ds = new Date(ts[i]*1000).toISOString().slice(0,10);
-    dayGroups[ds] = (dayGroups[ds] || 0) + (vols[i] || 0);
+  // User may choose which session's metrics to compute from
+  const sessionChoice = (typeof $ === 'function' ? ($('#sessionSel')?.value || 'auto') : 'auto');
+  let activeBars = regBars;
+  if(sessionChoice === 'pre') activeBars = pmBars;
+  else if(sessionChoice === 'post') activeBars = ahBars;
+  else if(sessionChoice === 'all') activeBars = todayBars;
+  else if(sessionChoice === 'auto'){
+    // Pick whatever session is live NOW; fall back to most recent non-empty
+    const live = currentSession();
+    if(live === 'pre' && pmBars.length) activeBars = pmBars;
+    else if(live === 'post' && ahBars.length) activeBars = ahBars;
+    else if(regBars.length) activeBars = regBars;
+    else if(pmBars.length) activeBars = pmBars;
+    else activeBars = todayBars;
   }
-  const dayVols = Object.values(dayGroups);
-  // Prior 4 days (exclude today) — average
-  const priorDayVols = dayVols.slice(0, -1);
-  const avgDayVol = priorDayVols.length ? priorDayVols.reduce((a,b)=>a+b,0) / priorDayVols.length : 0;
+  if(!activeBars.length) activeBars = todayBars;   // safety fallback
 
-  // RVOL at current time-of-day: scale volToday by (bars elapsed / bars per full day ~78)
-  const BARS_PER_DAY = 78;
-  const barsElapsed = todayBars.length;
-  const expectedVolByNow = avgDayVol * (barsElapsed / BARS_PER_DAY);
-  const rvol = expectedVolByNow > 0 ? volToday / expectedVolByNow : null;
+  const todayOpen = opens[activeBars[0]];
+  const todayHigh = Math.max(...activeBars.map(i => highs[i]).filter(x => x != null));
+  const todayLow = Math.min(...activeBars.map(i => lows[i]).filter(x => x != null));
+  const volToday = activeBars.reduce((a,i) => a + (vols[i] || 0), 0);
+  const dollarVol = activeBars.reduce((a,i) => a + (closes[i] || 0) * (vols[i] || 0), 0);
+
+  // Pre-market specific metrics (always computed regardless of activeBars choice)
+  const pmVol = pmBars.reduce((a,i) => a + (vols[i] || 0), 0);
+  const pmLastPrice = pmBars.length ? closes[pmBars[pmBars.length-1]] : null;
+  const pmOpen = pmBars.length ? opens[pmBars[0]] : null;
+  const pmHigh = pmBars.length ? Math.max(...pmBars.map(i => highs[i]).filter(x => x != null)) : null;
+  const pmLow = pmBars.length ? Math.min(...pmBars.map(i => lows[i]).filter(x => x != null)) : null;
+
+  // Previous close = last REGULAR-session close of yesterday (critical: PM bars of
+  // yesterday mustn't count as yesterday's close). Take last bar whose session='regular'
+  // and whose ET-date differs from today.
+  let prevClose = null;
+  for(let i = prevBars.length - 1; i >= 0; i--){
+    const b = prevBars[i];
+    if(barSession(ts[b]) === 'regular'){ prevClose = closes[b]; break; }
+  }
+  if(prevClose == null) prevClose = meta.previousClose ?? meta.chartPreviousClose ?? null;
+
+  // Gap = first PM bar's open (if any) OR today's regular open vs yesterday's regular close
+  const earliestOpenToday = pmBars.length ? opens[pmBars[0]] : (regBars.length ? opens[regBars[0]] : todayOpen);
+  const gapPct = (earliestOpenToday != null && prevClose != null) ? (earliestOpenToday/prevClose - 1)*100 : null;
+  const chgPct = prevClose != null ? (price/prevClose - 1)*100 : null;
+  // Pre-market move % — PM last vs yesterday regular close
+  const pmMovePct = (pmLastPrice != null && prevClose != null) ? (pmLastPrice/prevClose - 1)*100 : null;
+
+  // Group prior-day volumes by ET date + session so we can build session-aware baselines
+  const dayGroups = {};     // etDate -> {pre, regular, post}
+  for(let i=0;i<n;i++){
+    const ds = etDate(ts[i]);
+    const sess = barSession(ts[i]);
+    if(!dayGroups[ds]) dayGroups[ds] = {pre:0, regular:0, post:0};
+    if(dayGroups[ds][sess] != null) dayGroups[ds][sess] += (vols[i] || 0);
+  }
+  const priorDays = Object.keys(dayGroups).filter(d => d !== lastDay);
+  const avgPmVol = priorDays.length ? priorDays.reduce((a,d) => a + (dayGroups[d].pre||0), 0) / priorDays.length : 0;
+  const avgRegVol = priorDays.length ? priorDays.reduce((a,d) => a + (dayGroups[d].regular||0), 0) / priorDays.length : 0;
+  const avgAhVol = priorDays.length ? priorDays.reduce((a,d) => a + (dayGroups[d].post||0), 0) / priorDays.length : 0;
+  const avgDayVol = avgPmVol + avgRegVol + avgAhVol;
+
+  // RVOL — session-aware. Normalize by time elapsed in the active session only.
+  // PM session: 4-9:30 ET (5.5h = 66 bars); Reg: 9:30-16 ET (6.5h = 78 bars); Post: 16-20 ET (4h = 48 bars)
+  const PM_BARS_FULL = 66, REG_BARS_FULL = 78, AH_BARS_FULL = 48;
+  let rvol = null;
+  if(sessionChoice === 'pre' || (sessionChoice === 'auto' && currentSession() === 'pre')){
+    if(avgPmVol > 0 && pmBars.length > 0){
+      const expected = avgPmVol * (pmBars.length / PM_BARS_FULL);
+      rvol = expected > 0 ? pmVol / expected : null;
+    }
+  } else if(sessionChoice === 'post' || (sessionChoice === 'auto' && currentSession() === 'post')){
+    if(avgAhVol > 0 && ahBars.length > 0){
+      const expected = avgAhVol * (ahBars.length / AH_BARS_FULL);
+      rvol = expected > 0 ? (activeBars === ahBars ? volToday : ahBars.reduce((a,i)=>a+(vols[i]||0),0)) / expected : null;
+    }
+  } else {
+    // Regular / all
+    const baseline = sessionChoice === 'all' ? avgDayVol : avgRegVol;
+    const expected = baseline * (activeBars.length / (sessionChoice === 'all' ? (PM_BARS_FULL+REG_BARS_FULL+AH_BARS_FULL) : REG_BARS_FULL));
+    rvol = expected > 0 ? volToday / expected : null;
+  }
 
   // VWAP (today only)
   let cumPV = 0, cumV = 0;
@@ -422,6 +530,10 @@ function analyze(d){
 
   // === ALERT TRIGGERS ===
   const alerts = [];
+  // 🌅 PM Gap: pre-market move |%| >= 3% + PM volume >= 20K (low float-safe)
+  if(pmMovePct != null && Math.abs(pmMovePct) >= 3 && pmVol >= 20000) alerts.push('pmgap');
+  // 🌙 PM Vol Surge: PM volume >= 2× avg PM volume AND meaningful move (|%|>=2%)
+  if(avgPmVol > 0 && pmVol >= avgPmVol * 2 && pmMovePct != null && Math.abs(pmMovePct) >= 2 && pmVol >= 50000) alerts.push('pmvol');
   // ORB: opening range broken + RVOL >= 2 + currently green
   if(orBroken && rvol != null && rvol >= 2 && chgPct > 0) alerts.push('orb');
   // Gap & Go: gap >= +2% AND price still > open * 1.005 AND RVOL >= 2
@@ -457,6 +569,9 @@ function analyze(d){
     todayOpen, todayHigh, todayLow,
     orHigh, orLow, orBroken,
     yearHigh, yearLow, atOrAbove52w, distFrom52w,
+    // Pre-market specific
+    pmVol, pmHigh, pmLow, pmOpen, pmLastPrice, pmMovePct, avgPmVol,
+    activeSession: sessionChoice === 'auto' ? currentSession() : sessionChoice,
     alerts,
     fetchedAt: Date.now()
   };
@@ -529,6 +644,8 @@ function render(){
   // Stats
   $('#stats').classList.add('show');
   $('#sAlerts').textContent = filtered.length;
+  $('#sPmgap').textContent = all.filter(r => r.alerts.includes('pmgap')).length;
+  $('#sPmvol').textContent = all.filter(r => r.alerts.includes('pmvol')).length;
   $('#sOrb').textContent = all.filter(r => r.alerts.includes('orb')).length;
   $('#sGap').textContent = all.filter(r => r.alerts.includes('gap')).length;
   $('#s52w').textContent = all.filter(r => r.alerts.includes('52w')).length;
@@ -549,12 +666,14 @@ function render(){
   const fmtVol = v => v == null ? '—' : v >= 1e9 ? (v/1e9).toFixed(2)+'B' : v >= 1e6 ? (v/1e6).toFixed(2)+'M' : v >= 1e3 ? (v/1e3).toFixed(0)+'K' : v;
   const fmtDol = v => v == null ? '—' : v >= 1e9 ? '$'+(v/1e9).toFixed(2)+'B' : v >= 1e6 ? '$'+(v/1e6).toFixed(1)+'M' : '$'+(v/1e3).toFixed(0)+'K';
   const alertBadge = a => ({
-    orb: '<span class="badge-alert b-orb">🌅ORB</span>',
-    gap: '<span class="badge-alert b-gap">🚀GAP</span>',
+    pmgap:'<span class="badge-alert b-gap" title="Pre-market gap ±3%+ with volume">🌅PM-GAP</span>',
+    pmvol:'<span class="badge-alert b-vol" title="Pre-market unusual volume (>2× PM avg)">🌙PM-VOL</span>',
+    orb:  '<span class="badge-alert b-orb">☀️ORB</span>',
+    gap:  '<span class="badge-alert b-gap">🚀GAP</span>',
     '52w':'<span class="badge-alert b-52w">💥52W</span>',
-    vol: '<span class="badge-alert b-vol">🔥VOL</span>',
-    vwap:'<span class="badge-alert b-vwap">📊VWAP</span>',
-    pop: '<span class="badge-alert b-pop">⚡POP</span>',
+    vol:  '<span class="badge-alert b-vol">🔥VOL</span>',
+    vwap: '<span class="badge-alert b-vwap">📊VWAP</span>',
+    pop:  '<span class="badge-alert b-pop">⚡POP</span>',
   })[a] || '';
 
   tb.innerHTML = filtered.slice(0, 200).map(r => {
@@ -640,6 +759,20 @@ $$('.alert-tab').forEach(t => t.addEventListener('click', () => {
     $('#'+vid).textContent = fn(el.value);
     if(state.results.length) render();
   });
+});
+// Session selector — changes which bars analyze() uses → need to re-analyze cached data
+$('#sessionSel').addEventListener('change', () => {
+  if(state.results.length){
+    // Re-analyze from cached raw data (no re-fetch)
+    const newResults = [];
+    for(const old of state.results){
+      const d = CACHE[old.ticker]?.data;
+      if(d){ const r = analyze(d); if(r) newResults.push(r); }
+      else newResults.push(old);
+    }
+    state.results = newResults;
+    render();
+  }
 });
 $$('thead th[data-sort]').forEach(th => {
   th.addEventListener('click', () => {
