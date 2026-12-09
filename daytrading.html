@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ Day-Trading Scanner — Bullzeeker</title>
+<meta name="description" content="Free real-time day-trading scanner · Opening Range Breakout, Gap&Go, 52w High, Unusual Volume, VWAP Reclaim · Trade-Ideas alternative" />
+<link rel="canonical" href="https://bullzeeker.com/daytrading.html" />
+<link rel="preconnect" href="https://query1.finance.yahoo.com" crossorigin />
+<link rel="preconnect" href="https://bullzeeker-proxy.bullzeeker.workers.dev" crossorigin />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>" />
+<style>
+:root{
+  --bg:#070b14; --bg2:#0e1525; --bg3:#172238; --bg4:#1f2c44;
+  --line:#243044; --line2:#334158;
+  --text:#e6edf7; --muted:#8b97ab; --dim:#5a6478;
+  --accent:#3b82f6; --accent2:#60a5fa;
+  --pink:#ec4899; --gold:#fbbf24; --cyan:#22d3ee; --purple:#a855f7;
+  --green:#22c55e; --red:#ef4444; --orange:#fb923c;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);
+  font-family:'Inter','Noto Sans Thai',-apple-system,BlinkMacSystemFont,sans-serif;
+  font-size:13.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+
+.nav{position:sticky;top:0;z-index:50;background:rgba(7,11,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-c{max-width:1500px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text)}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,#ec4899,#fbbf24);border-radius:9px;display:grid;place-items:center;font-size:20px}
+.brand-name{font-weight:800;font-size:15px}
+.brand-sub{font-size:11px;color:var(--muted)}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap}
+.nav-a{padding:8px 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);transition:.12s}
+.nav-a:hover{background:var(--bg3);color:var(--text)}
+.nav-a.active{background:linear-gradient(135deg,rgba(236,72,153,.2),rgba(251,191,36,.15));color:var(--text);border:1px solid rgba(236,72,153,.4)}
+
+main{max-width:1500px;margin:0 auto;padding:16px}
+
+.hero{background:linear-gradient(135deg,rgba(236,72,153,.08),rgba(251,191,36,.06));border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.hero h1{font-size:22px;font-weight:800;margin-bottom:4px}
+.hero .live-pill{display:inline-block;background:var(--pink);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:5px;letter-spacing:.5px;margin-right:8px;vertical-align:middle}
+.hero p{font-size:12.5px;color:var(--muted);line-height:1.6}
+
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.card-h h2{font-size:15px;font-weight:700}
+
+.alert-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.alert-tab{padding:9px 14px;background:var(--bg3);color:var(--muted);border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:700;transition:.15s}
+.alert-tab:hover{background:var(--bg4);color:var(--text)}
+.alert-tab.on{background:linear-gradient(135deg,#ec4899,#fbbf24);color:#fff;border-color:transparent;box-shadow:0 2px 12px rgba(236,72,153,.3)}
+
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.ctrl{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.ctrl label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.3px;margin-bottom:4px;text-transform:uppercase}
+.ctrl label .v{color:var(--pink);font-family:var(--mono);font-size:11.5px}
+.ctrl input[type=range]{width:100%;accent-color:var(--pink)}
+.ctrl select{width:100%;padding:5px 7px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:5px;font-size:12px}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--bg3);color:var(--text);transition:.15s}
+.btn:hover{background:var(--bg4)}
+.btn-p{background:linear-gradient(135deg,#ec4899,#f59e0b);color:#fff;border-color:transparent}
+.btn-p:hover{filter:brightness(1.1)}
+.btn-p:disabled{opacity:.5;cursor:wait}
+.btn-t{background:var(--bg3)}
+.btn-t.on{background:linear-gradient(135deg,#22c55e,#10b981);color:#fff;border-color:transparent}
+
+.prog{margin-top:10px;display:none}
+.prog.show{display:block}
+.prog-bar{height:4px;background:var(--bg3);border-radius:4px;overflow:hidden;margin-bottom:4px}
+.prog-fill{height:100%;background:linear-gradient(90deg,#ec4899,#fbbf24);width:0%;transition:.3s}
+.prog-txt{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px;display:none}
+.stats.show{display:grid}
+.stat{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat label{font-size:10px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+.stat .v{font-size:19px;font-weight:800;font-family:var(--mono);margin-top:2px}
+.stat.pink .v{color:var(--pink)} .stat.green .v{color:var(--green)}
+.stat.red .v{color:var(--red)} .stat.gold .v{color:var(--gold)}
+.stat.cyan .v{color:var(--cyan)} .stat.purple .v{color:var(--purple)}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tbl thead th{background:var(--bg3);padding:9px 10px;text-align:right;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:700;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+.tbl thead th.left{text-align:left}
+.tbl thead th:hover{color:var(--text);background:var(--bg4)}
+.tbl tbody td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.tbl tbody td.left{text-align:left}
+.tbl tbody tr{transition:.1s;cursor:pointer}
+.tbl tbody tr:hover{background:var(--bg3)}
+.tbl tbody tr.hot{background:rgba(236,72,153,.04)}
+.tbl tbody tr.hot:hover{background:rgba(236,72,153,.08)}
+.sym{font-weight:800;font-family:var(--mono);font-size:13px;color:var(--text)}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.badge-alert{display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:800;margin-right:3px;letter-spacing:.3px;font-family:inherit}
+.b-orb{background:#3b82f6;color:#fff}
+.b-gap{background:#f59e0b;color:#fff}
+.b-52w{background:#ec4899;color:#fff}
+.b-vol{background:#ef4444;color:#fff}
+.b-vwap{background:#a855f7;color:#fff}
+.b-pop{background:#10b981;color:#fff}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .icon{font-size:48px;margin-bottom:8px}
+.disclaimer{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:10px 14px;font-size:11.5px;color:#fde68a;line-height:1.6;margin-bottom:12px}
+
+.footer{text-align:center;padding:30px 0;color:var(--dim);font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="nav"><div class="nav-c">
+  <a href="/" class="brand">
+    <div class="brand-icon">⚡</div>
+    <div>
+      <div class="brand-name">Bullzeeker</div>
+      <div class="brand-sub">⚡ Day-Trading Scanner (Live)</div>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-a">🏠 หน้าหลัก</a>
+    <a href="/penny.html" class="nav-a">🚀 100x Penny</a>
+    <a href="/daytrading.html" class="nav-a active">⚡ Day-Trading</a>
+    <a href="/qulla.html" class="nav-a">🏄 Qullamaggie</a>
+    <a href="/vcp.html" class="nav-a">🧬 VCP</a>
+    <a href="/longterm.html" class="nav-a">🌊 Long-Term</a>
+    <a href="/cio.html" class="nav-a">🤖 AI CIO</a>
+  </div>
+</div></div>
+
+<main>
+
+<div class="hero">
+  <h1><span class="live-pill">LIVE</span>⚡ Day-Trading Scanner <span style="font-size:13px;color:var(--muted);font-weight:500">· Free Trade-Ideas alternative</span></h1>
+  <p>Intraday 5-min scanner — <b>6 alert modes</b>: Opening Range Breakout · Gap &amp; Go · 52w High Breakout · Unusual Volume · VWAP Reclaim · Multi-Alert combined. Auto-refresh ทุก 60 วิในช่วงตลาดเปิด. <b>Data ดีเลย์ 15-20 นาที</b> (Yahoo free API — เทรดจริงใช้ broker feed).</p>
+</div>
+
+<div class="disclaimer">⚠️ <b>Research tool only — not investment advice.</b> Day trading carries extreme risk. Yahoo 5-min data is delayed ~15-20 min — for live execution use your broker's direct feed. Alert triggers are pattern detection, not entry signals.</div>
+
+<div class="card">
+  <div class="card-h"><h2>🎯 Alert Mode</h2><span id="lastScan" style="font-size:11px;color:var(--muted)"></span></div>
+
+  <div class="alert-tabs" id="alertTabs">
+    <button class="alert-tab on" data-mode="multi">🎯 Multi-Alert</button>
+    <button class="alert-tab" data-mode="orb">🌅 Opening Range Breakout</button>
+    <button class="alert-tab" data-mode="gap">🚀 Gap &amp; Go</button>
+    <button class="alert-tab" data-mode="52w">💥 52w High + RVOL</button>
+    <button class="alert-tab" data-mode="vol">🔥 Unusual Volume</button>
+    <button class="alert-tab" data-mode="vwap">📊 VWAP Reclaim</button>
+  </div>
+
+  <div class="filters">
+    <div class="ctrl"><label>Universe</label>
+      <select id="universe">
+        <option value="penny_sp">⚡ Day-Trading pack (Penny + SP500, ~1300) — recommended</option>
+        <option value="penny">🚀 Penny universe (~840)</option>
+        <option value="sp500">📈 S&amp;P 500</option>
+        <option value="all">📊 Everything available</option>
+        <option value="custom">✏️ Custom tickers</option>
+      </select>
+    </div>
+    <div class="ctrl" id="customWrap" style="display:none">
+      <label>Custom tickers (comma-separated)</label>
+      <input type="text" id="customSyms" placeholder="AAPL,TSLA,NVDA,..." style="width:100%;padding:5px 7px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:5px;font-family:var(--mono);font-size:12px" />
+    </div>
+    <div class="ctrl"><label>Min Price <span class="v" id="minPV">$1</span></label><input type="range" id="minP" min="0.5" max="50" step="0.5" value="1"/></div>
+    <div class="ctrl"><label>Max Price <span class="v" id="maxPV">$500</span></label><input type="range" id="maxP" min="5" max="1000" step="5" value="500"/></div>
+    <div class="ctrl"><label>Min RVOL (intraday) <span class="v" id="rvolV">1.5×</span></label><input type="range" id="rvol" min="1" max="10" step="0.25" value="1.5"/></div>
+    <div class="ctrl"><label>Min $-Vol today <span class="v" id="dvolV">$1M</span></label><input type="range" id="dvol" min="0" max="20" step="0.5" value="1"/></div>
+    <div class="ctrl"><label>Min Chg % today <span class="v" id="minChgV">-3%</span></label><input type="range" id="minChg" min="-15" max="30" step="0.5" value="-3"/></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-p" id="scanBtn" onclick="runScan()">⚡ Scan Live</button>
+    <button class="btn btn-t" id="autoBtn" onclick="toggleAuto()">⏱️ Auto: OFF</button>
+    <select id="autoInt" style="padding:9px 10px;background:var(--bg3);border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:12px">
+      <option value="60" selected>60 sec</option>
+      <option value="120">2 min</option>
+      <option value="300">5 min</option>
+    </select>
+    <button class="btn" onclick="exportCsv()">📥 Export CSV</button>
+    <span style="margin-left:auto;font-size:11px;color:var(--muted);align-self:center" id="sessionStatus">—</span>
+  </div>
+
+  <div class="prog" id="prog">
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-txt"><span id="progTxt">—</span><span id="progCnt">—</span></div>
+  </div>
+</div>
+
+<div class="stats" id="stats">
+  <div class="stat pink"><label>⚡ Alerts</label><div class="v" id="sAlerts">—</div></div>
+  <div class="stat cyan"><label>🌅 ORB</label><div class="v" id="sOrb">—</div></div>
+  <div class="stat gold"><label>🚀 Gap&amp;Go</label><div class="v" id="sGap">—</div></div>
+  <div class="stat pink"><label>💥 52w High</label><div class="v" id="s52w">—</div></div>
+  <div class="stat red"><label>🔥 Unusual Vol</label><div class="v" id="sVol">—</div></div>
+  <div class="stat purple"><label>📊 VWAP</label><div class="v" id="sVwap">—</div></div>
+</div>
+
+<div class="card" id="resultsCard" style="display:none">
+  <div class="card-h">
+    <h2>📊 Scan Results</h2>
+    <span id="resMeta" style="font-size:11px;color:var(--muted);font-family:var(--mono)">—</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr>
+        <th class="left" data-sort="ticker">Ticker</th>
+        <th data-sort="price">Price</th>
+        <th data-sort="chgPct">Chg %</th>
+        <th data-sort="gapPct">Gap %</th>
+        <th data-sort="rvol">RVOL</th>
+        <th data-sort="volToday">Vol</th>
+        <th data-sort="dollarVol">$-Vol</th>
+        <th data-sort="vsVwap">vs VWAP</th>
+        <th data-sort="orHigh">OR High</th>
+        <th class="left">Alerts</th>
+        <th class="left">Links</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<footer class="footer">🐂 Bullzeeker · Day-Trading Scanner · Data © Yahoo Finance (delayed) · ไม่ใช่คำแนะนำการลงทุน</footer>
+
+<script src="/penny-universe.js"></script>
+<script src="/universe.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* === PROXIES === */
+const PROXIES = [
+  url => 'https://bullzeeker-proxy.bullzeeker.workers.dev/?url=' + encodeURIComponent(url),
+  url => 'https://corsproxy.io/?' + encodeURIComponent(url),
+];
+
+async function _fetchWithTimeout(url, ms=12000){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, {cache:'no-store', signal: ctrl.signal}); }
+  finally { clearTimeout(t); }
+}
+
+async function tryProxies(url){
+  let lastErr;
+  for(let i=0; i<PROXIES.length; i++){
+    try{
+      const r = await _fetchWithTimeout(PROXIES[i](url));
+      const txt = await r.text();
+      if(i === 0){ if(txt && txt.length >= 10) return txt; throw new Error('empty'); }
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      if(!txt || txt.length < 10) throw new Error('empty');
+      return txt;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('all proxies failed');
+}
+
+async function concurrent(items, conc, worker, onProgress){
+  let idx = 0, done = 0;
+  async function run(){
+    while(idx < items.length){
+      const my = idx++;
+      try { await worker(items[my], my); } catch {}
+      done++; onProgress?.(done, items.length, items[my]);
+    }
+  }
+  await Promise.all(Array(conc).fill(0).map(run));
+}
+
+/* === STATE === */
+const state = { results: [], mode: 'multi', autoOn: false, timer: null, lastScanAt: 0, sort: {key:'rvol', dir:-1} };
+
+/* === SESSION === */
+// US market hours UTC: EDT 13:30-20:00, EST 14:30-21:00 — we use generous 13:00-21:30
+function isUsMarketOpen(){
+  const d = new Date();
+  if(d.getUTCDay()===0 || d.getUTCDay()===6) return false;
+  const m = d.getUTCHours()*60 + d.getUTCMinutes();
+  return m >= 13*60 && m <= 21*60+30;
+}
+function sessionLabel(){
+  const d = new Date();
+  if(d.getUTCDay()===0 || d.getUTCDay()===6) return '🌙 Weekend (market closed)';
+  const m = d.getUTCHours()*60 + d.getUTCMinutes();
+  if(m < 13*60) return '🌅 Pre-market ICT — US opens at 21:30';
+  if(m < 14*60) return '🟢 US Opening Hour (14:30 UTC)';
+  if(m < 18*60) return '🟡 US Mid-day';
+  if(m <= 21*60) return '⚡ US Power Hour';
+  return '🌙 US After-hours (closed)';
+}
+
+/* === TICKER UNIVERSE === */
+function getUniverse(){
+  const u = $('#universe').value;
+  if(u === 'custom'){
+    const t = $('#customSyms').value.trim();
+    return t ? [...new Set(t.toUpperCase().split(/[,\s]+/).filter(Boolean))] : [];
+  }
+  const penny = window.BULLZEEKER_PENNY_UNIVERSE?.all || [];
+  const bu = window.BULLZEEKER_UNIVERSE || {};
+  const sp = bu.sp500 || [];
+  if(u === 'penny') return penny;
+  if(u === 'sp500') return sp;
+  if(u === 'penny_sp') return [...new Set([...penny, ...sp])];
+  // 'all'
+  return [...new Set([...penny, ...sp, ...(bu.growth||[]), ...(bu.recovery||[])])];
+}
+
+/* === INTRADAY FETCH (5-min bars, 5-day range) === */
+const CACHE = {};
+const CACHE_TTL = 60 * 1000;   // 60 sec — intraday data moves fast
+
+async function fetchIntraday(ticker){
+  const now = Date.now();
+  if(CACHE[ticker] && (now - CACHE[ticker].ts) < CACHE_TTL) return CACHE[ticker].data;
+  try{
+    // 5-day 5-min = ~390 bars; includes yesterday's full session + today so far
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=5d&interval=5m&includePrePost=false`;
+    const txt = await tryProxies(url);
+    const j = JSON.parse(txt);
+    const res = j?.chart?.result?.[0];
+    if(!res) return null;
+    const ts = res.timestamp || [];
+    const q = res.indicators?.quote?.[0] || {};
+    const closes = q.close || [], opens = q.open || [], highs = q.high || [], lows = q.low || [], vols = q.volume || [];
+    if(ts.length < 30) return null;
+    const meta = res.meta || {};
+    const data = { ticker, meta, ts, closes, opens, highs, lows, vols };
+    CACHE[ticker] = { ts: now, data };
+    return data;
+  }catch{ return null; }
+}
+
+/* === ANALYSIS: compute intraday metrics + alert triggers === */
+function analyze(d){
+  if(!d) return null;
+  const { ticker, meta, ts, closes, opens, highs, lows, vols } = d;
+  const n = ts.length;
+  const price = meta.regularMarketPrice ?? closes[n-1];
+  if(price == null) return null;
+
+  // Split bars into today vs prior sessions by day boundary (local US ET date)
+  const todayBars = [];
+  const prevBars = [];
+  const lastDate = new Date(ts[n-1]*1000);
+  const lastDay = lastDate.toISOString().slice(0,10);
+  for(let i=0;i<n;i++){
+    const dateStr = new Date(ts[i]*1000).toISOString().slice(0,10);
+    if(dateStr === lastDay) todayBars.push(i);
+    else prevBars.push(i);
+  }
+  if(todayBars.length === 0) return null;   // market not open yet today
+
+  const todayOpen = opens[todayBars[0]];
+  const todayHigh = Math.max(...todayBars.map(i => highs[i]).filter(x => x != null));
+  const todayLow = Math.min(...todayBars.map(i => lows[i]).filter(x => x != null));
+  const volToday = todayBars.reduce((a,i) => a + (vols[i] || 0), 0);
+  const dollarVol = todayBars.reduce((a,i) => a + (closes[i] || 0) * (vols[i] || 0), 0);
+
+  // Previous close = last close of yesterday (or chartPreviousClose fallback)
+  const prevClose = prevBars.length
+    ? closes[prevBars[prevBars.length-1]]
+    : (meta.previousClose ?? meta.chartPreviousClose ?? null);
+  const gapPct = (todayOpen != null && prevClose != null) ? (todayOpen/prevClose - 1)*100 : null;
+  const chgPct = prevClose != null ? (price/prevClose - 1)*100 : null;
+
+  // Prior 10-day average volume at same session minute (approximation: just avg daily vol / bars per day)
+  // Yahoo 5m range=5d gives ~5 days. Use mean daily volume as benchmark.
+  const dayGroups = {};
+  for(let i=0;i<n;i++){
+    const ds = new Date(ts[i]*1000).toISOString().slice(0,10);
+    dayGroups[ds] = (dayGroups[ds] || 0) + (vols[i] || 0);
+  }
+  const dayVols = Object.values(dayGroups);
+  // Prior 4 days (exclude today) — average
+  const priorDayVols = dayVols.slice(0, -1);
+  const avgDayVol = priorDayVols.length ? priorDayVols.reduce((a,b)=>a+b,0) / priorDayVols.length : 0;
+
+  // RVOL at current time-of-day: scale volToday by (bars elapsed / bars per full day ~78)
+  const BARS_PER_DAY = 78;
+  const barsElapsed = todayBars.length;
+  const expectedVolByNow = avgDayVol * (barsElapsed / BARS_PER_DAY);
+  const rvol = expectedVolByNow > 0 ? volToday / expectedVolByNow : null;
+
+  // VWAP (today only)
+  let cumPV = 0, cumV = 0;
+  for(const i of todayBars){
+    const p = (highs[i] + lows[i] + closes[i]) / 3;
+    cumPV += p * (vols[i] || 0);
+    cumV += (vols[i] || 0);
+  }
+  const vwap = cumV > 0 ? cumPV / cumV : null;
+  const vsVwap = vwap ? (price/vwap - 1)*100 : null;
+
+  // Opening Range (first 3 bars = 15 min)
+  const orBars = todayBars.slice(0, 3);
+  const orHigh = orBars.length === 3 ? Math.max(...orBars.map(i => highs[i]).filter(x=>x!=null)) : null;
+  const orLow = orBars.length === 3 ? Math.min(...orBars.map(i => lows[i]).filter(x=>x!=null)) : null;
+  const orBroken = orHigh != null && price > orHigh * 1.002;   // 0.2% buffer
+
+  // 52w range from meta
+  const yearHigh = meta.fiftyTwoWeekHigh;
+  const yearLow = meta.fiftyTwoWeekLow;
+  const atOrAbove52w = yearHigh != null && price >= yearHigh * 0.995;   // within 0.5% of 52w high
+  const distFrom52w = yearHigh ? (price/yearHigh - 1)*100 : null;
+
+  // === ALERT TRIGGERS ===
+  const alerts = [];
+  // ORB: opening range broken + RVOL >= 2 + currently green
+  if(orBroken && rvol != null && rvol >= 2 && chgPct > 0) alerts.push('orb');
+  // Gap & Go: gap >= +2% AND price still > open * 1.005 AND RVOL >= 2
+  if(gapPct != null && gapPct >= 2 && price > todayOpen * 1.005 && rvol != null && rvol >= 2) alerts.push('gap');
+  // 52w high breakout + RVOL >= 1.5
+  if(atOrAbove52w && rvol != null && rvol >= 1.5) alerts.push('52w');
+  // Unusual volume: RVOL >= 3
+  if(rvol != null && rvol >= 3) alerts.push('vol');
+  // VWAP Reclaim: currently above VWAP AND had dipped below in last 10 bars
+  if(vwap && price > vwap){
+    let dipped = false;
+    const recent = todayBars.slice(-10);
+    for(const i of recent){ if(closes[i] < vwap){ dipped = true; break; } }
+    if(dipped && rvol != null && rvol >= 1.2) alerts.push('vwap');
+  }
+  // Fresh Pop: last bar is biggest green of day + RVOL rising
+  const lastBar = todayBars[todayBars.length-1];
+  if(lastBar != null && closes[lastBar] > opens[lastBar] * 1.01 && rvol != null && rvol >= 1.5){
+    // Check if this is the biggest body today
+    let maxBody = 0;
+    for(const i of todayBars){
+      const body = Math.abs(closes[i] - opens[i]);
+      if(body > maxBody) maxBody = body;
+    }
+    const thisBody = closes[lastBar] - opens[lastBar];
+    if(thisBody >= maxBody * 0.95) alerts.push('pop');
+  }
+
+  return {
+    ticker, price, chgPct, gapPct,
+    volToday, dollarVol, rvol,
+    vwap, vsVwap,
+    todayOpen, todayHigh, todayLow,
+    orHigh, orLow, orBroken,
+    yearHigh, yearLow, atOrAbove52w, distFrom52w,
+    alerts,
+    fetchedAt: Date.now()
+  };
+}
+
+/* === FILTER + MODE === */
+function applyFilters(results){
+  const minP = +$('#minP').value, maxP = +$('#maxP').value;
+  const minRvol = +$('#rvol').value;
+  const minDvol = +$('#dvol').value * 1e6;   // slider is in $M
+  const minChg = +$('#minChg').value;
+  const mode = state.mode;
+  return results.filter(r => {
+    if(!r || r.price == null) return false;
+    if(r.price < minP || r.price > maxP) return false;
+    if(r.rvol != null && r.rvol < minRvol) return false;
+    if(r.dollarVol < minDvol) return false;
+    if(r.chgPct != null && r.chgPct < minChg) return false;
+    if(mode === 'multi') return r.alerts.length > 0;
+    return r.alerts.includes(mode);
+  });
+}
+
+/* === RUN SCAN === */
+async function runScan(){
+  const btn = $('#scanBtn');
+  if(btn.disabled) return;
+  btn.disabled = true; btn.textContent = '⏳ Scanning…';
+  $('#prog').classList.add('show');
+
+  try{
+    const tickers = getUniverse();
+    if(!tickers.length){
+      alert('Universe empty — ลองเลือก universe อื่น หรือใส่ custom tickers');
+      return;
+    }
+    $('#progTxt').textContent = `Fetching ${tickers.length} intraday charts...`;
+    const results = [];
+    await concurrent(tickers, 30, async (t) => {
+      const d = await fetchIntraday(t);
+      const r = analyze(d);
+      if(r) results.push(r);
+    }, (done, total, sym) => {
+      $('#progFill').style.width = ((done/total)*100).toFixed(1) + '%';
+      $('#progCnt').textContent = `${done} / ${total}`;
+      $('#progTxt').textContent = `📡 ${sym}`;
+    });
+    state.results = results;
+    state.lastScanAt = Date.now();
+    render();
+  }catch(e){ console.error(e); alert('Scan error: '+e.message); }
+  finally{
+    btn.disabled = false; btn.textContent = '⚡ Scan Live';
+    setTimeout(() => $('#prog').classList.remove('show'), 2000);
+    updateSession();
+  }
+}
+
+/* === RENDER === */
+function render(){
+  const all = state.results;
+  const filtered = applyFilters(all);
+  const {key, dir} = state.sort;
+  filtered.sort((a,b) => {
+    const va = a[key] ?? -Infinity, vb = b[key] ?? -Infinity;
+    if(typeof va === 'string') return va.localeCompare(vb) * dir;
+    return (va - vb) * dir;
+  });
+
+  // Stats
+  $('#stats').classList.add('show');
+  $('#sAlerts').textContent = filtered.length;
+  $('#sOrb').textContent = all.filter(r => r.alerts.includes('orb')).length;
+  $('#sGap').textContent = all.filter(r => r.alerts.includes('gap')).length;
+  $('#s52w').textContent = all.filter(r => r.alerts.includes('52w')).length;
+  $('#sVol').textContent = all.filter(r => r.alerts.includes('vol')).length;
+  $('#sVwap').textContent = all.filter(r => r.alerts.includes('vwap')).length;
+
+  $('#resultsCard').style.display = 'block';
+  $('#resMeta').textContent = `${filtered.length} alerts · ${all.length} scanned · ${new Date(state.lastScanAt).toLocaleTimeString()}`;
+  $('#lastScan').textContent = `Last: ${new Date(state.lastScanAt).toLocaleTimeString()}${state.autoOn?' · 🔁 auto':''}`;
+
+  const tb = $('#tbody');
+  if(!filtered.length){
+    tb.innerHTML = `<tr><td colspan="11"><div class="empty"><div class="icon">⚡</div>No alerts — ลอง "Multi-Alert" mode หรือลด Min RVOL</div></td></tr>`;
+    return;
+  }
+  const fmtPct = v => v == null ? '—' : (v>=0?'+':'')+v.toFixed(2)+'%';
+  const fmtPrice = v => v == null ? '—' : '$'+v.toFixed(v<10?3:2);
+  const fmtVol = v => v == null ? '—' : v >= 1e9 ? (v/1e9).toFixed(2)+'B' : v >= 1e6 ? (v/1e6).toFixed(2)+'M' : v >= 1e3 ? (v/1e3).toFixed(0)+'K' : v;
+  const fmtDol = v => v == null ? '—' : v >= 1e9 ? '$'+(v/1e9).toFixed(2)+'B' : v >= 1e6 ? '$'+(v/1e6).toFixed(1)+'M' : '$'+(v/1e3).toFixed(0)+'K';
+  const alertBadge = a => ({
+    orb: '<span class="badge-alert b-orb">🌅ORB</span>',
+    gap: '<span class="badge-alert b-gap">🚀GAP</span>',
+    '52w':'<span class="badge-alert b-52w">💥52W</span>',
+    vol: '<span class="badge-alert b-vol">🔥VOL</span>',
+    vwap:'<span class="badge-alert b-vwap">📊VWAP</span>',
+    pop: '<span class="badge-alert b-pop">⚡POP</span>',
+  })[a] || '';
+
+  tb.innerHTML = filtered.slice(0, 200).map(r => {
+    const chgCls = r.chgPct >= 0 ? 'pos' : 'neg';
+    const gapCls = r.gapPct != null && r.gapPct >= 0 ? 'pos' : 'neg';
+    const rvolHot = r.rvol >= 3 ? 'pos' : r.rvol >= 1.5 ? 'gold' : '';
+    const vwapCls = r.vsVwap >= 0 ? 'pos' : 'neg';
+    const hot = r.rvol >= 3 || r.alerts.length >= 2 ? 'hot' : '';
+    return `<tr class="${hot}">
+      <td class="left"><div class="sym">${r.ticker}</div></td>
+      <td>${fmtPrice(r.price)}</td>
+      <td class="${chgCls}">${fmtPct(r.chgPct)}</td>
+      <td class="${gapCls}">${fmtPct(r.gapPct)}</td>
+      <td style="color:${r.rvol>=3?'var(--red)':r.rvol>=1.5?'var(--gold)':'var(--text)'};font-weight:${r.rvol>=1.5?800:400}">${r.rvol != null ? r.rvol.toFixed(2)+'×' : '—'}</td>
+      <td>${fmtVol(r.volToday)}</td>
+      <td>${fmtDol(r.dollarVol)}</td>
+      <td class="${vwapCls}">${r.vsVwap != null ? fmtPct(r.vsVwap) : '—'}</td>
+      <td>${r.orHigh != null ? fmtPrice(r.orHigh) : '—'}</td>
+      <td class="left">${r.alerts.map(alertBadge).join('')}</td>
+      <td class="left" style="font-family:inherit;font-size:11px">
+        <a href="https://www.tradingview.com/chart/?symbol=${r.ticker}" target="_blank" rel="noopener" style="color:var(--pink)">📊</a>
+        <a href="https://finance.yahoo.com/quote/${r.ticker}" target="_blank" rel="noopener">📈</a>
+        <a href="https://stocktwits.com/symbol/${r.ticker}" target="_blank" rel="noopener" style="color:#10b981">💬</a>
+        <a href="https://twitter.com/search?q=%24${r.ticker}&f=live" target="_blank" rel="noopener" style="color:#1d9bf0">🐦</a>
+        <a href="https://www.benzinga.com/quote/${r.ticker}" target="_blank" rel="noopener" style="color:#ff6b00">⚡</a>
+      </td>
+    </tr>`;
+  }).join('') + (filtered.length > 200 ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:12px">Top 200 of ${filtered.length} shown — tighten filters</td></tr>` : '');
+}
+
+/* === EXPORT === */
+function exportCsv(){
+  const rows = applyFilters(state.results);
+  if(!rows.length){ alert('No results to export'); return; }
+  const header = ['Ticker','Price','Chg%','Gap%','RVOL','Vol','$-Vol','vsVWAP','ORHigh','Alerts'];
+  const csv = [header.join(',')].concat(rows.map(r => [
+    r.ticker, r.price?.toFixed(3), r.chgPct?.toFixed(2), r.gapPct?.toFixed(2),
+    r.rvol?.toFixed(2), r.volToday, r.dollarVol?.toFixed(0),
+    r.vsVwap?.toFixed(2), r.orHigh?.toFixed(3), r.alerts.join('|')
+  ].join(','))).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bullzeeker-daytrading-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.csv`;
+  a.click();
+}
+
+/* === AUTO === */
+function toggleAuto(){
+  const btn = $('#autoBtn');
+  if(state.autoOn){
+    clearInterval(state.timer);
+    state.timer = null; state.autoOn = false;
+    btn.textContent = '⏱️ Auto: OFF'; btn.classList.remove('on');
+  } else {
+    const sec = +$('#autoInt').value;
+    state.timer = setInterval(() => {
+      if(document.hidden) return;
+      if(!isUsMarketOpen()){ console.log('[auto] market closed — skip'); return; }
+      runScan();
+    }, sec * 1000);
+    state.autoOn = true;
+    btn.textContent = `⏱️ Auto: ON (${sec}s)`; btn.classList.add('on');
+    if(!isUsMarketOpen()) alert('ℹ️ Auto-refresh enabled. Will pause until US market opens (~21:30 ICT).');
+  }
+}
+
+/* === BINDINGS === */
+$('#universe').addEventListener('change', () => {
+  $('#customWrap').style.display = $('#universe').value === 'custom' ? 'block' : 'none';
+});
+$$('.alert-tab').forEach(t => t.addEventListener('click', () => {
+  $$('.alert-tab').forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  state.mode = t.dataset.mode;
+  if(state.results.length) render();
+}));
+[['minP','minPV',v=>'$'+v],['maxP','maxPV',v=>'$'+v],
+ ['rvol','rvolV',v=>v+'×'],['dvol','dvolV',v=>'$'+v+'M'],
+ ['minChg','minChgV',v=>(v>=0?'+':'')+v+'%']].forEach(([id,vid,fn]) => {
+  const el = $('#'+id);
+  el.addEventListener('input', () => {
+    $('#'+vid).textContent = fn(el.value);
+    if(state.results.length) render();
+  });
+});
+$$('thead th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if(state.sort.key === k) state.sort.dir *= -1;
+    else { state.sort.key = k; state.sort.dir = -1; }
+    if(state.results.length) render();
+  });
+});
+
+function updateSession(){ $('#sessionStatus').textContent = sessionLabel(); }
+updateSession();
+setInterval(updateSession, 60*1000);
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW failed:', err));
+  });
+}
+</script>
+
+</body>
+</html>
