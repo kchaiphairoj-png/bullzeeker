@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T09:33:33.432162",
-  "date": "2026-12-16",
+  "generated_at": "2026-12-17T01:52:00.692877",
+  "date": "2026-12-17",
   "universe": {
     "name": "S&P 500",
     "size": 503,
@@ -28,8 +28,8 @@
       "buys": [],
       "counts": {
         "buy": 0,
-        "hold": 499,
-        "sell": 1,
+        "hold": 500,
+        "sell": 0,
         "nodata": 3
       }
     },
@@ -42,8 +42,8 @@
       "counts": {
         "buy": 0,
         "hold": 0,
-        "sell": 1,
-        "nodata": 502
+        "sell": 0,
+        "nodata": 503
       }
     },
     {
@@ -55,8 +55,8 @@
       "counts": {
         "buy": 0,
         "hold": 0,
-        "sell": 1,
-        "nodata": 502
+        "sell": 0,
+        "nodata": 503
       }
     },
     {
@@ -68,8 +68,8 @@
       "counts": {
         "buy": 0,
         "hold": 0,
-        "sell": 1,
-        "nodata": 502
+        "sell": 0,
+        "nodata": 503
       }
     }
   ],
