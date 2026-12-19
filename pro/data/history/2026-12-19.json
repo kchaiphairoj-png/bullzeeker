@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T00:47:30.786093",
+  "generated_at": "2026-12-19T23:57:57.673468",
   "date": "2026-12-19",
   "universe": {
     "name": "S&P 500",
@@ -32,11 +32,11 @@
             "close": 195.9,
             "sma200": 153.53,
             "high52": 197.15,
-            "vol": 5278331.0,
-            "vol_avg": 1910240.62,
+            "vol": 5295600.0,
+            "vol_avg": 1910586.0,
             "pct_from_high52": -0.63,
             "pct_above_sma200": 27.6,
-            "vol_ratio": 2.76
+            "vol_ratio": 2.77
           },
           "conditions": {
             "Close > SMA200": true,
