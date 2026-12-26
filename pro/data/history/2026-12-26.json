@@ -1,0 +1,1964 @@
+{
+  "generated_at": "2026-12-26T01:29:10.581037",
+  "date": "2026-12-26",
+  "universe": {
+    "name": "S&P 500",
+    "size": 503,
+    "data_received": 504
+  },
+  "market_regime": {
+    "uptrend": true,
+    "info": {
+      "spy_close": 740.22998046875,
+      "spy_sma50": 738.6097961425781,
+      "spy_sma200": 737.0379992675781,
+      "conditions": {
+        "SPY > SMA50": true,
+        "SMA50 > SMA200": true,
+        "SMA200 rising (20d)": true
+      }
+    }
+  },
+  "strategies": [
+    {
+      "key": "near_52w_high",
+      "label": "ใกล้ 52W High — เกาะเทรนด์ที่กำลังวิ่ง",
+      "description": "Close > SMA200 · ≥99% ของ 52W High · Vol > avg",
+      "needs_fundamentals": false,
+      "buys": [],
+      "counts": {
+        "buy": 0,
+        "hold": 290,
+        "sell": 210,
+        "nodata": 3
+      }
+    },
+    {
+      "key": "fresh_breakout",
+      "label": "Fresh Breakout — เข้าตั้งแต่ต้นเทรนด์",
+      "description": "Stage 2 · ฐานแน่น 30 วัน · เพิ่งทะลุ ≤5% · Vol 1.5×",
+      "needs_fundamentals": false,
+      "buys": [],
+      "counts": {
+        "buy": 0,
+        "hold": 130,
+        "sell": 370,
+        "nodata": 3
+      }
+    },
+    {
+      "key": "minervini_tt",
+      "label": "Minervini Trend Template — 8 ข้อครบ",
+      "description": "SMA50 > 150 > 200 + Close ใน 25% ของ 52W High + RS ≥ 70",
+      "needs_fundamentals": false,
+      "buys": [
+        {
+          "ticker": "MRNA",
+          "metrics": {
+            "close": 250.86,
+            "sma50": 231.74,
+            "sma150": 146.18,
+            "sma200": 122.32,
+            "high52": 282.5,
+            "low52": 29.06,
+            "pct_from_52wh": -11.2,
+            "pct_above_52wl": 763.25,
+            "rs_rating": 99,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "PANW",
+          "metrics": {
+            "close": 500.95,
+            "sma50": 389.76,
+            "sma150": 357.59,
+            "sma200": 313.73,
+            "high52": 506.91,
+            "low52": 139.57,
+            "pct_from_52wh": -1.18,
+            "pct_above_52wl": 258.92,
+            "rs_rating": 99,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "OKTA",
+          "metrics": {
+            "close": 230.47,
+            "sma50": 203.15,
+            "sma150": 170.24,
+            "sma200": 147.06,
+            "high52": 244.99,
+            "low52": 62.66,
+            "pct_from_52wh": -5.93,
+            "pct_above_52wl": 267.81,
+            "rs_rating": 98,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "P",
+          "metrics": {
+            "close": 140.69,
+            "sma50": 115.51,
+            "sma150": 101.69,
+            "sma200": 93.48,
+            "high52": 157.57,
+            "low52": 56.78,
+            "pct_from_52wh": -10.71,
+            "pct_above_52wl": 147.78,
+            "rs_rating": 97,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CRWD",
+          "metrics": {
+            "close": 259.64,
+            "sma50": 238.98,
+            "sma150": 218.08,
+            "sma200": 192.21,
+            "high52": 286.99,
+            "low52": 85.68,
+            "pct_from_52wh": -9.53,
+            "pct_above_52wl": 203.03,
+            "rs_rating": 97,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "SN",
+          "metrics": {
+            "close": 245.93,
+            "sma50": 226.54,
+            "sma150": 182.47,
+            "sma200": 164.28,
+            "high52": 269.33,
+            "low52": 96.86,
+            "pct_from_52wh": -8.69,
+            "pct_above_52wl": 153.9,
+            "rs_rating": 97,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "NTAP",
+          "metrics": {
+            "close": 206.18,
+            "sma50": 186.79,
+            "sma150": 184.03,
+            "sma200": 164.86,
+            "high52": 240.87,
+            "low52": 93.69,
+            "pct_from_52wh": -14.4,
+            "pct_above_52wl": 120.07,
+            "rs_rating": 96,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ROIV",
+          "metrics": {
+            "close": 43.62,
+            "sma50": 40.46,
+            "sma150": 36.6,
+            "sma200": 34.56,
+            "high52": 47.64,
+            "low52": 20.78,
+            "pct_from_52wh": -8.44,
+            "pct_above_52wl": 109.9,
+            "rs_rating": 96,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CRL",
+          "metrics": {
+            "close": 360.28,
+            "sma50": 339.81,
+            "sma150": 278.2,
+            "sma200": 250.55,
+            "high52": 379.63,
+            "low52": 146.2,
+            "pct_from_52wh": -5.1,
+            "pct_above_52wl": 146.43,
+            "rs_rating": 95,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "BIIB",
+          "metrics": {
+            "close": 304.43,
+            "sma50": 266.61,
+            "sma150": 228.8,
+            "sma200": 217.98,
+            "high52": 310.84,
+            "low52": 160.36,
+            "pct_from_52wh": -2.06,
+            "pct_above_52wl": 89.84,
+            "rs_rating": 95,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ANET",
+          "metrics": {
+            "close": 234.54,
+            "sma50": 189.35,
+            "sma150": 185.54,
+            "sma200": 175.82,
+            "high52": 236.23,
+            "low52": 115.42,
+            "pct_from_52wh": -0.72,
+            "pct_above_52wl": 103.21,
+            "rs_rating": 95,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ILMN",
+          "metrics": {
+            "close": 232.75,
+            "sma50": 227.74,
+            "sma150": 212.21,
+            "sma200": 191.79,
+            "high52": 309.35,
+            "low52": 112.65,
+            "pct_from_52wh": -24.76,
+            "pct_above_52wl": 106.61,
+            "rs_rating": 94,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "TRGP",
+          "metrics": {
+            "close": 316.52,
+            "sma50": 295.74,
+            "sma150": 283.22,
+            "sma200": 274.51,
+            "high52": 318.2,
+            "low52": 173.57,
+            "pct_from_52wh": -0.53,
+            "pct_above_52wl": 82.36,
+            "rs_rating": 94,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "TXN",
+          "metrics": {
+            "close": 293.69,
+            "sma50": 288.23,
+            "sma150": 285.89,
+            "sma200": 274.33,
+            "high52": 334.03,
+            "low52": 173.44,
+            "pct_from_52wh": -12.08,
+            "pct_above_52wl": 69.33,
+            "rs_rating": 93,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "HUM",
+          "metrics": {
+            "close": 435.11,
+            "sma50": 421.17,
+            "sma150": 394.34,
+            "sma200": 350.21,
+            "high52": 462.87,
+            "low52": 163.11,
+            "pct_from_52wh": -6.0,
+            "pct_above_52wl": 166.76,
+            "rs_rating": 93,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "LNG",
+          "metrics": {
+            "close": 314.6,
+            "sma50": 304.19,
+            "sma150": 275.37,
+            "sma200": 272.49,
+            "high52": 330.73,
+            "low52": 188.13,
+            "pct_from_52wh": -4.88,
+            "pct_above_52wl": 67.22,
+            "rs_rating": 93,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "NUE",
+          "metrics": {
+            "close": 275.76,
+            "sma50": 259.1,
+            "sma150": 252.71,
+            "sma200": 238.79,
+            "high52": 287.7,
+            "low52": 155.14,
+            "pct_from_52wh": -4.15,
+            "pct_above_52wl": 77.75,
+            "rs_rating": 93,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "RVTY",
+          "metrics": {
+            "close": 158.55,
+            "sma50": 155.04,
+            "sma150": 132.12,
+            "sma200": 121.68,
+            "high52": 171.74,
+            "low52": 81.22,
+            "pct_from_52wh": -7.68,
+            "pct_above_52wl": 95.21,
+            "rs_rating": 92,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "VTRS",
+          "metrics": {
+            "close": 19.58,
+            "sma50": 19.55,
+            "sma150": 17.66,
+            "sma200": 16.91,
+            "high52": 21.2,
+            "low52": 12.0,
+            "pct_from_52wh": -7.64,
+            "pct_above_52wl": 63.17,
+            "rs_rating": 92,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "LH",
+          "metrics": {
+            "close": 381.27,
+            "sma50": 364.46,
+            "sma150": 320.29,
+            "sma200": 306.03,
+            "high52": 388.81,
+            "low52": 245.0,
+            "pct_from_52wh": -1.94,
+            "pct_above_52wl": 55.62,
+            "rs_rating": 91,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CPAY",
+          "metrics": {
+            "close": 470.85,
+            "sma50": 439.68,
+            "sma150": 400.55,
+            "sma200": 378.7,
+            "high52": 479.53,
+            "low52": 281.16,
+            "pct_from_52wh": -1.81,
+            "pct_above_52wl": 67.47,
+            "rs_rating": 91,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "DGX",
+          "metrics": {
+            "close": 271.21,
+            "sma50": 258.19,
+            "sma150": 234.7,
+            "sma200": 224.7,
+            "high52": 274.88,
+            "low52": 171.18,
+            "pct_from_52wh": -1.34,
+            "pct_above_52wl": 58.44,
+            "rs_rating": 91,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "MSI",
+          "metrics": {
+            "close": 568.7,
+            "sma50": 523.7,
+            "sma150": 467.07,
+            "sma200": 459.03,
+            "high52": 574.52,
+            "low52": 375.0,
+            "pct_from_52wh": -1.01,
+            "pct_above_52wl": 51.65,
+            "rs_rating": 90,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "HPQ",
+          "metrics": {
+            "close": 32.94,
+            "sma50": 30.18,
+            "sma150": 28.75,
+            "sma200": 26.53,
+            "high52": 36.23,
+            "low52": 17.56,
+            "pct_from_52wh": -9.08,
+            "pct_above_52wl": 87.59,
+            "rs_rating": 89,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "AMGN",
+          "metrics": {
+            "close": 476.44,
+            "sma50": 461.92,
+            "sma150": 411.2,
+            "sma200": 394.51,
+            "high52": 488.53,
+            "low52": 318.21,
+            "pct_from_52wh": -2.47,
+            "pct_above_52wl": 49.73,
+            "rs_rating": 89,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "WELL",
+          "metrics": {
+            "close": 266.81,
+            "sma50": 245.53,
+            "sma150": 234.54,
+            "sma200": 228.03,
+            "high52": 266.83,
+            "low52": 181.47,
+            "pct_from_52wh": -0.01,
+            "pct_above_52wl": 47.03,
+            "rs_rating": 89,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "GRMN",
+          "metrics": {
+            "close": 285.71,
+            "sma50": 282.78,
+            "sma150": 271.87,
+            "sma200": 264.95,
+            "high52": 314.28,
+            "low52": 197.61,
+            "pct_from_52wh": -9.09,
+            "pct_above_52wl": 44.58,
+            "rs_rating": 88,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "GWW",
+          "metrics": {
+            "close": 1433.16,
+            "sma50": 1415.08,
+            "sma150": 1347.06,
+            "sma200": 1296.96,
+            "high52": 1521.41,
+            "low52": 996.28,
+            "pct_from_52wh": -5.8,
+            "pct_above_52wl": 43.85,
+            "rs_rating": 88,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "VRSN",
+          "metrics": {
+            "close": 342.37,
+            "sma50": 317.08,
+            "sma150": 294.7,
+            "sma200": 288.07,
+            "high52": 343.88,
+            "low52": 208.86,
+            "pct_from_52wh": -0.44,
+            "pct_above_52wl": 63.92,
+            "rs_rating": 88,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "BAX",
+          "metrics": {
+            "close": 26.43,
+            "sma50": 25.72,
+            "sma150": 24.14,
+            "sma200": 22.46,
+            "high52": 30.0,
+            "low52": 15.73,
+            "pct_from_52wh": -11.9,
+            "pct_above_52wl": 68.02,
+            "rs_rating": 87,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "URI",
+          "metrics": {
+            "close": 1139.31,
+            "sma50": 1096.34,
+            "sma150": 1074.26,
+            "sma200": 1014.48,
+            "high52": 1202.12,
+            "low52": 701.59,
+            "pct_from_52wh": -5.22,
+            "pct_above_52wl": 62.39,
+            "rs_rating": 87,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "BDX",
+          "metrics": {
+            "close": 212.41,
+            "sma50": 208.35,
+            "sma150": 181.35,
+            "sma200": 174.2,
+            "high52": 222.78,
+            "low52": 140.11,
+            "pct_from_52wh": -4.65,
+            "pct_above_52wl": 51.6,
+            "rs_rating": 86,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "LYV",
+          "metrics": {
+            "close": 197.5,
+            "sma50": 182.78,
+            "sma150": 177.86,
+            "sma200": 173.03,
+            "high52": 198.03,
+            "low52": 136.42,
+            "pct_from_52wh": -0.27,
+            "pct_above_52wl": 44.77,
+            "rs_rating": 86,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ABNB",
+          "metrics": {
+            "close": 184.62,
+            "sma50": 178.89,
+            "sma150": 164.2,
+            "sma200": 156.65,
+            "high52": 197.87,
+            "low52": 115.53,
+            "pct_from_52wh": -6.7,
+            "pct_above_52wl": 59.8,
+            "rs_rating": 85,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "NDSN",
+          "metrics": {
+            "close": 326.45,
+            "sma50": 324.64,
+            "sma150": 312.18,
+            "sma200": 302.93,
+            "high52": 340.68,
+            "low52": 239.25,
+            "pct_from_52wh": -4.18,
+            "pct_above_52wl": 36.45,
+            "rs_rating": 85,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CDW",
+          "metrics": {
+            "close": 188.06,
+            "sma50": 168.96,
+            "sma150": 148.26,
+            "sma200": 141.62,
+            "high52": 191.35,
+            "low52": 97.12,
+            "pct_from_52wh": -1.72,
+            "pct_above_52wl": 93.64,
+            "rs_rating": 85,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CAH",
+          "metrics": {
+            "close": 278.85,
+            "sma50": 266.94,
+            "sma150": 241.26,
+            "sma200": 232.14,
+            "high52": 286.29,
+            "low52": 180.45,
+            "pct_from_52wh": -2.6,
+            "pct_above_52wl": 54.53,
+            "rs_rating": 84,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "A",
+          "metrics": {
+            "close": 185.35,
+            "sma50": 178.12,
+            "sma150": 156.13,
+            "sma200": 145.77,
+            "high52": 188.99,
+            "low52": 108.35,
+            "pct_from_52wh": -1.93,
+            "pct_above_52wl": 71.07,
+            "rs_rating": 84,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "EXPD",
+          "metrics": {
+            "close": 202.91,
+            "sma50": 197.95,
+            "sma150": 184.48,
+            "sma200": 175.3,
+            "high52": 209.38,
+            "low52": 129.59,
+            "pct_from_52wh": -3.09,
+            "pct_above_52wl": 56.58,
+            "rs_rating": 83,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "REGN",
+          "metrics": {
+            "close": 1049.51,
+            "sma50": 944.69,
+            "sma150": 794.28,
+            "sma200": 778.62,
+            "high52": 1068.0,
+            "low52": 591.52,
+            "pct_from_52wh": -1.73,
+            "pct_above_52wl": 77.43,
+            "rs_rating": 83,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "WAB",
+          "metrics": {
+            "close": 290.83,
+            "sma50": 287.74,
+            "sma150": 282.43,
+            "sma200": 276.1,
+            "high52": 307.96,
+            "low52": 213.11,
+            "pct_from_52wh": -5.56,
+            "pct_above_52wl": 36.47,
+            "rs_rating": 82,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "MCK",
+          "metrics": {
+            "close": 1092.86,
+            "sma50": 1050.03,
+            "sma150": 911.38,
+            "sma200": 892.96,
+            "high52": 1121.5,
+            "low52": 723.68,
+            "pct_from_52wh": -2.55,
+            "pct_above_52wl": 51.01,
+            "rs_rating": 82,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "MO",
+          "metrics": {
+            "close": 77.42,
+            "sma50": 76.22,
+            "sma150": 72.06,
+            "sma200": 71.02,
+            "high52": 80.31,
+            "low52": 54.7,
+            "pct_from_52wh": -3.6,
+            "pct_above_52wl": 41.54,
+            "rs_rating": 81,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "DRI",
+          "metrics": {
+            "close": 244.86,
+            "sma50": 230.32,
+            "sma150": 215.06,
+            "sma200": 210.65,
+            "high52": 250.53,
+            "low52": 183.34,
+            "pct_from_52wh": -2.26,
+            "pct_above_52wl": 33.56,
+            "rs_rating": 81,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "CHD",
+          "metrics": {
+            "close": 110.75,
+            "sma50": 110.02,
+            "sma150": 101.87,
+            "sma200": 100.13,
+            "high52": 115.5,
+            "low52": 81.57,
+            "pct_from_52wh": -4.11,
+            "pct_above_52wl": 35.77,
+            "rs_rating": 80,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ABBV",
+          "metrics": {
+            "close": 292.62,
+            "sma50": 289.07,
+            "sma150": 263.09,
+            "sma200": 249.44,
+            "high52": 302.98,
+            "low52": 190.75,
+            "pct_from_52wh": -3.42,
+            "pct_above_52wl": 53.4,
+            "rs_rating": 78,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "WAT",
+          "metrics": {
+            "close": 486.12,
+            "sma50": 465.02,
+            "sma150": 417.9,
+            "sma200": 392.52,
+            "high52": 492.17,
+            "low52": 282.77,
+            "pct_from_52wh": -1.23,
+            "pct_above_52wl": 71.91,
+            "rs_rating": 77,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "V",
+          "metrics": {
+            "close": 447.41,
+            "sma50": 421.1,
+            "sma150": 378.08,
+            "sma200": 361.86,
+            "high52": 447.54,
+            "low52": 293.89,
+            "pct_from_52wh": -0.03,
+            "pct_above_52wl": 52.24,
+            "rs_rating": 77,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ALL",
+          "metrics": {
+            "close": 264.27,
+            "sma50": 259.93,
+            "sma150": 248.3,
+            "sma200": 239.36,
+            "high52": 281.11,
+            "low52": 191.13,
+            "pct_from_52wh": -5.99,
+            "pct_above_52wl": 38.27,
+            "rs_rating": 76,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "TMO",
+          "metrics": {
+            "close": 728.27,
+            "sma50": 695.24,
+            "sma150": 612.31,
+            "sma200": 579.21,
+            "high52": 728.27,
+            "low52": 435.27,
+            "pct_from_52wh": 0.0,
+            "pct_above_52wl": 67.31,
+            "rs_rating": 75,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "ADP",
+          "metrics": {
+            "close": 317.59,
+            "sma50": 305.88,
+            "sma150": 271.87,
+            "sma200": 255.49,
+            "high52": 327.22,
+            "low52": 188.16,
+            "pct_from_52wh": -2.94,
+            "pct_above_52wl": 68.79,
+            "rs_rating": 74,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "DLTR",
+          "metrics": {
+            "close": 147.31,
+            "sma50": 140.03,
+            "sma150": 126.83,
+            "sma200": 120.43,
+            "high52": 156.99,
+            "low52": 85.88,
+            "pct_from_52wh": -6.17,
+            "pct_above_52wl": 71.53,
+            "rs_rating": 73,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "IQV",
+          "metrics": {
+            "close": 276.67,
+            "sma50": 264.92,
+            "sma150": 239.98,
+            "sma200": 222.3,
+            "high52": 284.5,
+            "low52": 154.5,
+            "pct_from_52wh": -2.75,
+            "pct_above_52wl": 79.07,
+            "rs_rating": 72,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "EW",
+          "metrics": {
+            "close": 106.12,
+            "sma50": 101.08,
+            "sma150": 92.47,
+            "sma200": 89.71,
+            "high52": 108.94,
+            "low52": 74.66,
+            "pct_from_52wh": -2.59,
+            "pct_above_52wl": 42.14,
+            "rs_rating": 72,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "DXCM",
+          "metrics": {
+            "close": 81.62,
+            "sma50": 80.9,
+            "sma150": 80.68,
+            "sma200": 76.34,
+            "high52": 92.59,
+            "low52": 56.72,
+            "pct_from_52wh": -11.85,
+            "pct_above_52wl": 43.9,
+            "rs_rating": 71,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        },
+        {
+          "ticker": "EMR",
+          "metrics": {
+            "close": 164.39,
+            "sma50": 162.38,
+            "sma150": 153.84,
+            "sma200": 149.51,
+            "high52": 172.29,
+            "low52": 122.64,
+            "pct_from_52wh": -4.59,
+            "pct_above_52wl": 34.04,
+            "rs_rating": 70,
+            "passed": 8,
+            "sma200_5mo_up": true
+          },
+          "conditions": {
+            "1. Close > SMA150 & SMA200": true,
+            "2. SMA150 > SMA200": true,
+            "3. SMA200 rising (≥1 month)": true,
+            "4. SMA50 > SMA150 > SMA200": true,
+            "5. Close > SMA50": true,
+            "6. Close ≥ +30% from 52W Low": true,
+            "7. Close within 25% of 52W High": true,
+            "8. RS Rating ≥ 70": true
+          }
+        }
+      ],
+      "counts": {
+        "buy": 56,
+        "hold": 123,
+        "sell": 320,
+        "nodata": 4
+      }
+    },
+    {
+      "key": "canslim",
+      "label": "CAN SLIM — Earnings ดี + RS สูง + Market uptrend",
+      "description": "EPS QoQ ≥25% · EPS Annual ≥25% · RS ≥80 · 52W High · Market uptrend",
+      "needs_fundamentals": true,
+      "buys": [
+        {
+          "ticker": "FTNT",
+          "metrics": {
+            "close": 202.14,
+            "sma50": 155.97,
+            "sma200": 141.8,
+            "high52": 204.5,
+            "pct_from_52wh": -1.15,
+            "rs_rating": 98,
+            "vol_ratio": 0.36,
+            "eps_qoq": 34.1,
+            "eps_annual": 38.7,
+            "rev_growth": 20.5,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "ANET",
+          "metrics": {
+            "close": 234.54,
+            "sma50": 189.35,
+            "sma200": 175.82,
+            "high52": 236.23,
+            "pct_from_52wh": -0.72,
+            "rs_rating": 95,
+            "vol_ratio": 0.43,
+            "eps_qoq": 82.9,
+            "eps_annual": 82.1,
+            "rev_growth": 58.5,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "CSCO",
+          "metrics": {
+            "close": 133.23,
+            "sma50": 107.66,
+            "sma200": 106.65,
+            "high52": 133.97,
+            "pct_from_52wh": -0.55,
+            "rs_rating": 94,
+            "vol_ratio": 0.37,
+            "eps_qoq": 59.2,
+            "eps_annual": 58.3,
+            "rev_growth": 24.4,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "TRGP",
+          "metrics": {
+            "close": 316.52,
+            "sma50": 295.74,
+            "sma200": 274.51,
+            "high52": 318.2,
+            "pct_from_52wh": -0.53,
+            "rs_rating": 94,
+            "vol_ratio": 0.39,
+            "eps_qoq": 37.6,
+            "eps_annual": 38.2,
+            "rev_growth": 34.9,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "NUE",
+          "metrics": {
+            "close": 275.76,
+            "sma50": 259.1,
+            "sma200": 238.79,
+            "high52": 287.7,
+            "pct_from_52wh": -4.15,
+            "rs_rating": 93,
+            "vol_ratio": 0.34,
+            "eps_qoq": 117.3,
+            "eps_annual": 120.5,
+            "rev_growth": 32.0,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "CPAY",
+          "metrics": {
+            "close": 470.85,
+            "sma50": 439.68,
+            "sma200": 378.7,
+            "high52": 479.53,
+            "pct_from_52wh": -1.81,
+            "rs_rating": 91,
+            "vol_ratio": 0.56,
+            "eps_qoq": 36.2,
+            "eps_annual": 44.8,
+            "rev_growth": 17.9,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "DGX",
+          "metrics": {
+            "close": 271.21,
+            "sma50": 258.19,
+            "sma200": 224.7,
+            "high52": 274.88,
+            "pct_from_52wh": -1.34,
+            "rs_rating": 91,
+            "vol_ratio": 0.23,
+            "eps_qoq": 27.3,
+            "eps_annual": 28.7,
+            "rev_growth": 10.0,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "CBOE",
+          "metrics": {
+            "close": 373.37,
+            "sma50": 354.87,
+            "sma200": 308.53,
+            "high52": 391.37,
+            "pct_from_52wh": -4.6,
+            "rs_rating": 90,
+            "vol_ratio": 0.39,
+            "eps_qoq": 42.4,
+            "eps_annual": 43.2,
+            "rev_growth": 19.0,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "WELL",
+          "metrics": {
+            "close": 266.81,
+            "sma50": 245.53,
+            "sma200": 228.03,
+            "high52": 266.83,
+            "pct_from_52wh": -0.01,
+            "rs_rating": 89,
+            "vol_ratio": 0.32,
+            "eps_qoq": 41.4,
+            "eps_annual": 30.3,
+            "rev_growth": 38.4,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "EQIX",
+          "metrics": {
+            "close": 1072.96,
+            "sma50": 1013.75,
+            "sma200": 1036.87,
+            "high52": 1128.68,
+            "pct_from_52wh": -4.94,
+            "rs_rating": 88,
+            "vol_ratio": 0.33,
+            "eps_qoq": 30.7,
+            "eps_annual": 29.4,
+            "rev_growth": 10.4,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "BDX",
+          "metrics": {
+            "close": 212.41,
+            "sma50": 208.35,
+            "sma200": 174.2,
+            "high52": 222.78,
+            "pct_from_52wh": -4.65,
+            "rs_rating": 86,
+            "vol_ratio": 0.21,
+            "eps_qoq": 41.2,
+            "eps_annual": 48.6,
+            "rev_growth": 5.4,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "EXPD",
+          "metrics": {
+            "close": 202.91,
+            "sma50": 197.95,
+            "sma200": 175.3,
+            "high52": 209.38,
+            "pct_from_52wh": -3.09,
+            "rs_rating": 83,
+            "vol_ratio": 0.18,
+            "eps_qoq": 55.0,
+            "eps_annual": 61.6,
+            "rev_growth": 41.9,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        },
+        {
+          "ticker": "REGN",
+          "metrics": {
+            "close": 1049.51,
+            "sma50": 944.69,
+            "sma200": 778.62,
+            "high52": 1068.0,
+            "pct_from_52wh": -1.73,
+            "rs_rating": 83,
+            "vol_ratio": 0.3,
+            "eps_qoq": 33.5,
+            "eps_annual": 35.5,
+            "rev_growth": 36.3,
+            "passed": 6,
+            "market_uptrend": true,
+            "fundamentals_available": true
+          },
+          "conditions": {
+            "C: EPS QoQ ≥ 25%": true,
+            "A: EPS Annual ≥ 25%": true,
+            "N: ≤5% of 52W High": true,
+            "S: Volume surge > 1.5×": false,
+            "L: RS Rating ≥ 80": true,
+            "I: Revenue growth proxy": true,
+            "M: Market in uptrend": true
+          }
+        }
+      ],
+      "counts": {
+        "buy": 13,
+        "hold": 88,
+        "sell": 399,
+        "nodata": 3
+      }
+    }
+  ],
+  "high_conviction": [
+    {
+      "ticker": "ANET",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "TRGP",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "NUE",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "CPAY",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "DGX",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "WELL",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "BDX",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "EXPD",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    },
+    {
+      "ticker": "REGN",
+      "strategies": [
+        "minervini_tt",
+        "canslim"
+      ],
+      "count": 2
+    }
+  ],
+  "stats": {
+    "total_buy_signals": 69,
+    "unique_tickers": 60,
+    "strategies_run": 4
+  }
+}
