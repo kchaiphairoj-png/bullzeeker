@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-30T02:01:38.826192",
-  "date": "2026-12-30",
+  "generated_at": "2026-12-31T01:49:00.092857",
+  "date": "2026-12-31",
   "universe": {
     "name": "S&P 500",
     "size": 503,
-    "data_received": 504
+    "data_received": 503
   },
   "market_regime": {
     "uptrend": false,
@@ -28,9 +28,9 @@
       "buys": [],
       "counts": {
         "buy": 0,
-        "hold": 500,
+        "hold": 499,
         "sell": 0,
-        "nodata": 3
+        "nodata": 4
       }
     },
     {
